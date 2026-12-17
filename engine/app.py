@@ -4727,6 +4727,16 @@ def edited_copy(path):
         return False
 
 
+def edited_after_send(path):
+    """SaveForge: whether a download sent back before has edits saved after that send (mod/*.edited-at.txt newer than
+    its 'uploaded' mark), so the newest edits are still only on this computer."""
+    try:
+        mark = (path / 'uploaded').stat().st_mtime
+        return any(f.stat().st_mtime > mark for f in (path / 'mod').glob('*' + SAVED_EDIT_DATE))
+    except OSError:
+        return False
+
+
 def kept_send(wait=True):
     """1.60.0 (nostory-160): state.keptSend, for a player who deleted the GTA VI save on the PS5 and has nothing to send
     open (no download, one with no story save, or one with no edits saved): the download of this PS5 on this computer to
@@ -4755,6 +4765,8 @@ def _kept_send_of(history, open_snap):
         if name == open_snap or not has_story_saves(path):
             continue
         sent = (path / 'uploaded').exists()
+        if sent and edited_after_send(path):        # SaveForge: edited again after it was sent: those edits weren't sent
+            return {'id': name, 'date': name, 'edited': True, 'sent': True}
         if fallback is None:
             fallback = {'id': name, 'date': name, 'edited': False, 'sent': sent}
         if sent:
@@ -10184,6 +10196,9 @@ def content_disposition(name):
     return 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (plain, quote(name))
 
 
+RECOVER_PATHS = ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot')
+
+
 def same_origin(origin, port=None):
     """Whether a request's Origin is this server's own page: http://<an OK_HOSTS name>:<port, this server's> (the port may
     be left out only for 80). secapp-160: until 1.60.0 any port was taken, so a page of another program's local web server could
@@ -10369,7 +10384,12 @@ class H(BaseHTTPRequestHandler):
             return False
         REQUEST.loopback = client.is_loopback
         path = urlsplit(self.path).path
-        if not client.is_loopback and (path.startswith(('/api/local-', '/api/xbox-cloud/', '/api/worker/', '/api/mymods/hq')) or path in
+        # SaveForge: on a server reached over the network with the app's token (SAVEGARAGE_TOKEN, the k8s deployment), the
+        # page is never on the same machine, so reopening a kept download (open-history, the Send back step's "Open it to
+        # send") and recovering a save from it must work for a request that carries the token, or a player who deleted the
+        # PS5's save after a restart can't get theirs back. They only read this server's own data folder.
+        kept = TOKEN and self._has_token() and path in RECOVER_PATHS
+        if not client.is_loopback and not kept and (path.startswith(('/api/local-', '/api/xbox-cloud/', '/api/worker/', '/api/mymods/hq')) or path in
                 ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot', '/api/signout')
                 or (getattr(self, 'command', '') == 'POST' and path.startswith('/api/outfit-art'))   # writes to the data folder
                 or (STATE.get('localEdit') and path.startswith('/api/'))):
