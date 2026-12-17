@@ -7,4 +7,4 @@ data:
   # Who may reach the editor: this node, your home network and the cluster's pods (cloudflared comes from one).
   allow: "127.0.0.0/8,192.168.15.0/24,10.244.0.0/16"
   # The public name the Cloudflare tunnel serves the editor at (HTTPS). The token (Secret saveforge/token) guards it.
-  publicHost: "app.saveforge.slashicorp.com.br"
+  publicHost: "saveforge-app.slashicorp.com.br"

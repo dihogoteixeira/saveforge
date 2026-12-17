@@ -1,5 +1,5 @@
 # The Cloudflare tunnel (token-managed, as in the slashicorp namespace). In the Zero Trust dashboard, give the tunnel the
-# public hostname app.saveforge.slashicorp.com.br -> http://saveforge.saveforge.svc.cluster.local:7283
+# public hostname saveforge-app.slashicorp.com.br -> http://saveforge.saveforge.svc.cluster.local:7283
 apiVersion: apps/v1
 kind: Deployment
 metadata:

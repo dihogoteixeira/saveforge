@@ -1,7 +1,7 @@
 # SaveForge no k8s (Proxmox) com túnel do Cloudflare
 
 O editor roda num pod com `hostNetwork`, na mesma rede de casa do PS5, e fica acessível pela internet em
-`https://app.saveforge.slashicorp.com.br` através de um túnel do Cloudflare. Cada push na `main` gera a imagem no
+`https://saveforge-app.slashicorp.com.br` através de um túnel do Cloudflare. Cada push na `main` gera a imagem no
 GHCR e faz o deploy pelo runner que mora no cluster.
 
 ```
@@ -56,22 +56,16 @@ kubectl -n saveforge get secret saveforge -o jsonpath='{.data.token}' | base64 -
 
 ### 4. Túnel do Cloudflare
 
-No painel Zero Trust do Cloudflare: **Networks → Tunnels → Create a tunnel → Cloudflared**, com o nome `saveforge`.
-Copie o token do túnel e crie o segredo:
+Tudo no plano gratuito do Cloudflare. O script cria o túnel `saveforge`, liga `saveforge-app.slashicorp.com.br` ao
+Service do editor, cria os registros DNS (o editor pelo túnel e o site no GitHub Pages) e grava o token do túnel no
+cluster. Ele não mostra nenhum segredo e pode ser rodado de novo.
 
 ```bash
-kubectl -n saveforge create secret generic cloudflared --from-literal=token='<token do túnel>'
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... deploy/cloudflare-tunnel.sh
 ```
 
-Depois, no mesmo túnel, em **Public Hostname**, adicione:
-
-- **Hostname:** `app.saveforge.slashicorp.com.br`
-- **Service:** `HTTP` → `saveforge.saveforge.svc.cluster.local:7283`
-
-> **Certificado:** o certificado gratuito do Cloudflare (Universal SSL) cobre só um nível de subdomínio
-> (`*.slashicorp.com.br`). `app.saveforge.slashicorp.com.br` tem dois níveis e precisa do Advanced Certificate
-> Manager. Para ficar no gratuito, use por exemplo `saveforge-app.slashicorp.com.br`, aqui no Public Hostname e em
-> `publicHost` de `deploy/k8s/app/configmap.yaml`.
+O token da API precisa de **Account → Cloudflare Tunnel: Edit** e **Zone → DNS: Edit**. O hostname do editor tem um
+nível só (`saveforge-app.`), coberto pelo certificado gratuito (Universal SSL).
 
 ### 5. Imagem pública no GHCR
 
@@ -81,8 +75,8 @@ credenciais.
 
 ### 6. Primeiro acesso
 
-Abra uma vez `https://app.saveforge.slashicorp.com.br/?sg_token=<token>`. O app grava um cookie de sessão e tira o
-token da barra de endereço. Depois disso basta abrir `https://app.saveforge.slashicorp.com.br`.
+Abra uma vez `https://saveforge-app.slashicorp.com.br/?sg_token=<token>`. O app grava um cookie de sessão e tira o
+token da barra de endereço. Depois disso basta abrir `https://saveforge-app.slashicorp.com.br`.
 
 ## Rede e portas
 
