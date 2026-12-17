@@ -11112,6 +11112,7 @@
   const SF_BUILD = {'cl-bb-build': {'0fb7213c': 'dbae3055', '2f4a4518': ''}, 'cl-bb-own': {'0fb7213c': '', '2f4a4518': '36fad0fe'}};
   const SF_BB_WEIGHT = {'Weight: belly': -0.6, 'Weight: obliques': -0.4, 'Weight: hip': -0.2, 'Weight: shoulder': 0.5, 'Weight: chest': 0.4,
     'Weight: upper arm': 0.5, 'Weight: forearm': 0.3, 'Weight: back': 0.4, 'Weight: neck': 0.3, 'Weight: thigh': 0.3, 'Weight: calf': 0.2};
+  const clNeedExp = () => { if (wdExp()) return false; toast(T('Turn on Experimental options at the top of this section first. Body changes are written only with them on.')); return true; };   // SaveForge: say why, never ignore the click
   function sfBodybuilder(R, who, act, now) {
     const out = {...now};
     if (act !== 'cl-bb-sliders') return out;                // the build alone: the sliders stay as they are
@@ -11185,7 +11186,7 @@
     if (!s || !['lucia', 'jason'].includes(who) || !o) return;
     const out = el.parentElement?.querySelector('.cl-sl-v');
     if (out) out.textContent = clAmt(o[0]);
-    if (!done || !wdExp()) return;
+    if (!done || clNeedExp()) return;
     const c = R.characters?.[who], d = draftOf(s.file);
     if (!c || c.problem) return;
     if (c.now === 'own' && c.own && !Object.keys(c.shape || {}).length) clKeep(s.file, who, c.own);   // the own look, kept before the first slider is written
@@ -11320,7 +11321,7 @@
     else if (a === 'cl-sl-x' || a === 'cl-sl-clear') {       // one slider, or all of them, back to what the save holds / taken out of the save
       const sh = {...(shapeNow || {})}, pk = clEdit(d.charLooks)[who] || {};
       const l = b.dataset.layer, out = a === 'cl-sl-x' ? !(l in sh) && !!eff?.[l] : b.dataset.all === 'save';
-      if (out && !wdExp()) return;                           // taking a kit out of the save is a write: Experimental options on
+      if (out && clNeedExp()) return;                        // taking a kit out of the save is a write: Experimental options on
       if (a === 'cl-sl-x') { if (l in sh) delete sh[l]; else if (eff?.[l]) sh[l] = ''; }
       else { for (const k of Object.keys(sh)) delete sh[k]; if (b.dataset.all === 'save') for (const k of Object.keys(eff)) sh[k] = ''; }
       const rest0 = pk.preset ? {preset: pk.preset, parts: pk.parts, ...(pk.ownSkin ? {ownSkin: true} : {}), ...(pk.addPieces ? {addPieces: true} : {})} : pk.restore ? {restore: pk.restore} : null;
@@ -11331,7 +11332,7 @@
       if (!clCount(d.charLooks)) delete d.charLooks;
     }
     else if (a === 'cl-sl-reset') {                          // resetsliders-164: every body-slider control back to the character's default
-      if (!wdExp()) return;                                  // a write: Experimental options on
+      if (clNeedExp()) return;                                  // a write: Experimental options on
       if (c.now === 'own' && c.own && !Object.keys(c.shape || {}).length) clKeep(s.file, who, c.own);   // the own look, kept before the first write
       d.charLooks = clEdit(d.charLooks);
       d.charLooks[who] = {resetShape: true};                 // sliders only, alone: it drops any staged pick for this character
@@ -11346,7 +11347,7 @@
       return;
     }
     else if (a === 'cl-sl-paste' || SF_BB_ACTS.includes(a)) {   // a shared code: the sliders become exactly the code's (SaveForge: or the Bodybuilder's)
-      if (!wdExp()) return;
+      if (clNeedExp()) return;
       const bb = a !== 'cl-sl-paste';
       const got = bb ? sfBodybuilder(R, who, a, {...eff, ...(shapeNow || {})}) : clShapeRead(R, $(`#cl-sl-code-${CSS.escape(who)}`)?.value), pk = clEdit(d.charLooks)[who] || {};
       if (!got) { toast(T('That isn’t a body code. A code starts with SGBODY1.'), 'error'); return; }
