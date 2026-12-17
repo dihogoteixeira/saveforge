@@ -5,7 +5,7 @@ scripts/gamedata.py).
 
 Reported on Discord (thread 1582524133965561946): "selecting white in Car Editor Studio shows as hot pink in game,
 and selecting white in game shows as hot pink in Car Editor Studio". That is a claim that a paint colour word and its
-colour name/swatch are swapped between what Save Garage shows and what the game writes.
+colour name/swatch are swapped between what SaveForge shows and what the game writes.
 
 This test pins the correct mapping so a future pack regeneration that swaps white and hot pink (the exact reported
 failure mode) is caught. It pins the game's own paint colour WORDS from this repo's standout recipes

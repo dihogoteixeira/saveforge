@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
 # the additional terms in NOTICE. See LICENSE.
-"""Save Garage local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
+"""SaveForge local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
 import atexit, errno, json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib, queue, filecmp, tempfile
 from contextlib import closing
 from functools import lru_cache
@@ -18,6 +18,7 @@ import stdfds
 import sendtool
 import privports
 import models3d
+import assetcache
 import pagecheck
 import assetgrant
 import keepawake
@@ -42,8 +43,8 @@ elif os.name == 'nt':
     APP_SUPPORT = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
-# A host that keeps its data elsewhere names the folder itself (Save Garage for Android and for iPhone: the app's own
+DATA = APP_SUPPORT / 'SaveForge' if DESKTOP else ROOT / 'data'
+# A host that keeps its data elsewhere names the folder itself (SaveForge for Android and for iPhone: the app's own
 # storage). The mobile settings below all do nothing unless they are set; a computer sets none of them.
 if os.environ.get('SAVEGARAGE_DATA'):
     DATA = Path(os.environ['SAVEGARAGE_DATA'])
@@ -59,7 +60,7 @@ VERSION = '1.64.0'
 ASSET_GRANTS = assetgrant.Grants(version=VERSION)
 # The ports the PS5's Data Transfer is offered when it pairs and when a save is sent back: TCP 1004 (control), TCP 1005
 # (data) and UDP 1006 (its search), unless SAVEGARAGE_DT_PORT, SAVEGARAGE_DT_DATA_PORT and SAVEGARAGE_DT_DISCOVERY_PORT
-# say otherwise. Save Garage for Android can't listen below 1024 and names ports above it (the iPhone app can, and keeps
+# say otherwise. SaveForge for Android can't listen below 1024 and names ports above it (the iPhone app can, and keeps
 # the defaults). The PS5 is told the control port in the discovery answer (host-request-port); the data port and the
 # PS5's own search port aren't in any answer, so whether a PS5 follows other ports is what the Android prototype has to
 # find out (dev_scratch/research/nopc).
@@ -70,7 +71,7 @@ DT_PORTS = {k: int(os.environ.get(v, d)) for k, v, d in (('command', 'SAVEGARAGE
 # announce themselves to the console instead (as on a Mac, where the search often doesn't arrive over Wi-Fi).
 DT_ANNOUNCE = MAC or DT_PORTS['discovery'] != 1006 or os.environ.get('SAVEGARAGE_DT_ANNOUNCE') == '1'
 # Windows (GitHub #333): on some PCs the PS5's search broadcast never arrives (sharing on, a Private network, firewall
-# rules in place, VMware's adapters off) while a send from WSL on the same PC works. "Let Save Garage reach out to the
+# rules in place, VMware's adapters off) while a send from WSL on the same PC works. "Let SaveForge reach out to the
 # PS5" (Experimental, off by default, config.json "reachOut": true, reach_out_after()): the pairing and the send-back
 # listen for the search as before and announce themselves to the console, as a Mac's send-back does, only when no
 # search has arrived DT_ANNOUNCE_AFTER seconds after they start. The answers go to the console picked from the discovery
@@ -80,7 +81,7 @@ DT_ANNOUNCE = MAC or DT_PORTS['discovery'] != 1006 or os.environ.get('SAVEGARAGE
 DT_ANNOUNCE_AFTER = 10 if os.name == 'nt' and not DT_ANNOUNCE else 0
 REACH_OUT_SETTING = 'reachOut'
 # oldmacports-161 (GitHub #374): a Mac older than 10.14, where only root may bind the PS5's ports (1004 to 1006), and
-# Save Garage isn't root: the pairing's and the send-back's permission cards say so (state.oldMacPorts)
+# SaveForge isn't root: the pairing's and the send-back's permission cards say so (state.oldMacPorts)
 OLD_MAC_PORTS = privports.old_mac_ports()
 # The data address a send-back gives the PS5, pinned (SAVEGARAGE_DT_ADVERTISE, an IPv4 or IPv6 literal: a LAN helper or a
 # relay in front of a phone, dev_scratch/research/nopc/04). Unset: dt_source finds this device's own address, as always.
@@ -101,8 +102,16 @@ PORT =int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAVE
 BIND = os.environ.get('SAVEGARAGE_HOST', '127.0.0.1')
 ALLOW_NETS = [ipaddress.ip_network(n.strip(), strict=False) for n in os.environ.get('SAVEGARAGE_ALLOW', '127.0.0.0/8').split(',') if n.strip()]
 OK_HOSTS = ['127.0.0.1', 'localhost'] + ([BIND] if BIND not in ('', '0.0.0.0', '127.0.0.1', 'localhost') else [])
+# SaveForge: the public name a reverse proxy or tunnel (cloudflared) serves this app at, over HTTPS, such as
+# app.saveforge.example.com. It is accepted as the Host and as an https:// Origin, the session cookie is sent Secure
+# there, and the 3D cache address is given under it. Set SAVEGARAGE_TOKEN with it: the name is reachable from outside.
+PUBLIC_HOST = os.environ.get('SAVEGARAGE_PUBLIC_HOST', '').strip().lower()
+if PUBLIC_HOST:
+    if not re.fullmatch(r'(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+', PUBLIC_HOST):
+        raise SystemExit('SAVEGARAGE_PUBLIC_HOST must be a host name, such as app.example.com')
+    OK_HOSTS.append(PUBLIC_HOST)
 # The desktop apps start the engine on a random port with a session token in SAVEGARAGE_TOKEN. Every request must then
-# carry it: the app's own calls as the X-SaveGarage-Token header, the page as the cookie that GET /?sg_token=<token>
+# carry it: the app's own calls as the X-SaveForge-Token header, the page as the cookie that GET /?sg_token=<token>
 # sets (in the app's window or in the default browser). Other users of this computer, and programs that weren't given
 # the token, get 403. Without SAVEGARAGE_TOKEN nothing changes.
 TOKEN = os.environ.get('SAVEGARAGE_TOKEN', '')
@@ -113,9 +122,9 @@ COOKIE = 'sg_session_%d' % PORT                 # one per port: a browser sends 
 SHELL = os.environ.get('SAVEGARAGE_SHELL', '')
 SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) else ''
 # what a browser without the session cookie gets for a page: an old tab of a desktop app's session, or a copied address
-CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Save Garage</title>'
+CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>SaveForge</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
-               '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
+               '<h1>This SaveForge page has closed</h1><p>Open SaveForge again from its app.</p></body>').encode('utf-8')
 # the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
 # a module script with nosniff refuses)
 STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -124,7 +133,7 @@ STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 
 
 # DEVELOPMENT ONLY, off unless set: SAVEGARAGE_MAP_ART_DIR=<folder> serves a staged copy of the Leonida map art (the
-# folder holding tiles/manifest.json and sat/meta.json, as the Save Garage assets site has them under map/) at /mapart/
+# folder holding tiles/manifest.json and sat/meta.json, as the SaveForge assets site has them under map/) at /mapart/
 # from this server, and /api/models3d names it (mapArt), so the Teleport tab's map uses it in place of the assets
 # address; the page's policy stays 'self'. Without the variable, /mapart/ is a 404 like any unknown path.
 MAP_ART_DIR = Path(os.environ['SAVEGARAGE_MAP_ART_DIR']).resolve() if os.environ.get('SAVEGARAGE_MAP_ART_DIR') else None
@@ -142,7 +151,7 @@ WORLD_KEYS = ('time', 'health', 'armour', 'lucia', 'jason', 'relationship', 'rel
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 PY = sys.executable
 # Process-free mode (SAVEGARAGE_INPROC=1): the PS5 tools run as threads in this process (engine/inproc.py), for a host
-# that can't start a process (Save Garage for iPhone; the Android app may use it too, instead of its launcher). Off
+# that can't start a process (SaveForge for iPhone; the Android app may use it too, instead of its launcher). Off
 # unless set, and then nothing below changes: py_cmd's command lines go to inproc instead of a new process.
 INPROC = os.environ.get('SAVEGARAGE_INPROC') == '1'
 if INPROC:
@@ -238,7 +247,7 @@ def stored_signin(cfg):
 ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-in, or None
 G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'),
                   install_id=None if DEV_KEY else (ACCOUNT['signin'] or {}).get('installation'))
-G.user_agent = garlic.user_agent(VERSION)                   # GitHub #190: Save Garage's own, not curl's
+G.user_agent = garlic.user_agent(VERSION)                   # GitHub #190: SaveForge's own, not curl's
 G.priority = lambda: account_priority()       # 1.59.2: the account's Priority (GitHub #344), for the line and Show details
 # 1.59.0: GarlicSaves' public stats for the page's waiting lines and GarlicSaves problem cards (GET /api/garlic/stats),
 # asked through G's curl, cached and backed off (engine/garlicstats.py); never asked by a job
@@ -281,7 +290,7 @@ QUEUE_WAIT_MAX = 24 * 60
 
 
 def queue_wait_minutes():
-    """The most minutes Save Garage waits in GarlicSaves' queue: 0 (off), None (no limit) or 1 to QUEUE_WAIT_MAX."""
+    """The most minutes SaveForge waits in GarlicSaves' queue: 0 (off), None (no limit) or 1 to QUEUE_WAIT_MAX."""
     if QUEUE_SETTING not in CFG:
         return QUEUE_WAIT_DEFAULT
     v = CFG.get(QUEUE_SETTING)
@@ -334,7 +343,7 @@ def _codec_keys():
 # (engine/localworker.py), set on the Sign in step and kept in config.json as
 #     "worker": {"mode": "local", "host": "<address>", "keyPort": 9022, "jobPort": 9023, "use": "first" | "busy"}
 # The order the services are asked in:
-#   "use": "first"  the user's worker, then GarlicSaves, then Save Garage's relay at savegarage.dev (keys, and the backup
+#   "use": "first"  the user's worker, then GarlicSaves, then SaveForge's relay at savegarage.dev (keys, and the backup
 #                   service for the save crypto) while the backup switch is on. GarlicSaves (and the relay behind it)
 #                   only steps in when the worker fails or times out.
 #   "use": "busy"   GarlicSaves, then the user's worker in the relay's place, as before 1.56.0 (and what a setting
@@ -342,7 +351,7 @@ def _codec_keys():
 #   no worker       GarlicSaves, then the relay, exactly as before.
 # Without a GarlicSaves sign-in the user's worker is asked first either way (nothing else could do the job). It does the
 # save crypto only in an official build with the codec keys (_codec_keys); otherwise it gives the transfer keys only,
-# and decrypt and encrypt stay with GarlicSaves. The backends are built by build_backends() as Save Garage starts, and
+# and decrypt and encrypt stay with GarlicSaves. The backends are built by build_backends() as SaveForge starts, and
 # again when the setting changes (apply_worker_setting): no restart is needed.
 OWN_STATS = {'keys': 0, 'decrypt': 0, 'encrypt': 0, 'resign': 0}      # what the user's worker has done since start
 OWN_CHECK = {'result': None, 'at': None, 'setting': None}          # its last Test connection or key check
@@ -364,7 +373,7 @@ def _own_worker():
 
 
 def _relay_keys():
-    """Save Garage's own key relay at savegarage.dev when this is an official build (it carries a signing token; a
+    """SaveForge's own key relay at savegarage.dev when this is an official build (it carries a signing token; a
     source build or fork has none and gets None). Keys only: nothing of a save ever goes to it."""
     try:
         import relayworker
@@ -376,7 +385,7 @@ def _relay_keys():
 
 def _failover_backend(own=None, use=None):
     """The backend that steps in for the transfer keys when GarlicSaves is rate limited, busy or too slow (the key
-    relay's `local`): the user's own worker when it is used only then ("busy"), else Save Garage's own relay
+    relay's `local`): the user's own worker when it is used only then ("busy"), else SaveForge's own relay
     (_relay_keys). GarlicSaves stays primary; this only steps in. With the user's worker asked first ("first") the
     relay is what steps in for GarlicSaves behind it. own, use: _own_worker()'s, read from config.json when not given."""
     if own is None and use is None:
@@ -391,7 +400,7 @@ def _failover_backend(own=None, use=None):
 
 
 def _backup_service(use=None):
-    """Save Garage's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
+    """SaveForge's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
     on the maintainer's worker console): only in an official build (it carries the relay token), and only when the user
     has no worker of their own in config.json, or asks theirs first ("use": "first"; the backup is then GarlicSaves'
     fallback behind it). It needs a GarlicSaves sign-in and only runs while backup_on(). None otherwise."""
@@ -495,7 +504,7 @@ POOL_CRYPT = _pool_crypt_service()
 
 def crypto_failover(op, phase, error):
     """FailoverGarlic's notify: a line in the job log each time the fallback steps in for GarlicSaves, and, when it is
-    Save Garage's backup service, the step marked in state.job.backup so the page can say so (state.job.worker when it
+    SaveForge's backup service, the step marked in state.job.backup so the page can say so (state.job.worker when it
     is the user's own worker). No save content: the operation, the reason GarlicSaves gave (its type and HTTP status)
     and the fallback's error text, scrubbed by log. When more than one off-device fallback is in play (the pool as well
     as the maintainer backup), the fallback is a poolrouting.CryptChain and its SERVICE names whichever member is
@@ -512,7 +521,7 @@ def crypto_failover(op, phase, error):
     if phase == 'start' and isinstance(refused, DamagedCopy):
         log('GarlicSaves sent back a damaged copy (%s), so %s is decrypting it' % (refused, service))
     elif phase == 'start' and refused is not None:
-        log("GarlicSaves sent back a result that failed Save Garage's check, so %s is doing the %s" % (service, op))
+        log("GarlicSaves sent back a result that failed SaveForge's check, so %s is doing the %s" % (service, op))
     elif phase == 'start' and isinstance(error, garlic.FreeWait):      # 1.59.4: the backup again, in a free wait
         log('Trying %s again for this %s (%s)' % (service, op, error))
     elif phase == 'start' and isinstance(error, garlic.QueueBusy):
@@ -524,7 +533,7 @@ def crypto_failover(op, phase, error):
         # not for now; 1.61.0: the backup's web server answered with its own error, tried again after a growing gap
         log('%s (%s)' % (str(error)[:1].upper() + str(error)[1:], op))
     elif phase == 'held':                       # 1.59.4: GarlicSaves' try in a free wait ended without the job
-        log("GarlicSaves couldn't take this %s yet (%s), so Save Garage keeps waiting" % (op, garlic_why(error)))
+        log("GarlicSaves couldn't take this %s yet (%s), so SaveForge keeps waiting" % (op, garlic_why(error)))
     elif phase == 'busy':                       # 1.59.4: the backup busy again in a free wait
         # 1.62.0: the gap grows while it stays busy (garlic.FailoverGarlic.BACKUP_CAP); the race notes it on the error
         again = getattr(error, 'again_in', None)
@@ -551,7 +560,7 @@ def crypto_failover(op, phase, error):
     elif isinstance(refused, DamagedCopy):
         log('%s sent back a damaged copy too (%s)' % (service, refused))
     elif refused is not None:
-        log("%s's result failed Save Garage's check too" % service)
+        log("%s's result failed SaveForge's check too" % service)
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
@@ -593,13 +602,13 @@ def relayworker_pool_service():
         import relayworker
         return relayworker.POOL_SERVICE
     except Exception:
-        return 'a community console in the Save Garage pool'
+        return 'a community console in the SaveForge pool'
 
 
 # An off-device service is one that is not the player's own hardware: the maintainer's backup service, or a volunteer
 # console in the pool. The page names such a step as the backup (state.job.backup/backupBy); the user's own worker is
 # not. Checked by the service's own SERVICE string, so a new own-worker name is never mistaken for off-device.
-OFFDEVICE_SERVICES = ("Save Garage's backup service", relayworker_pool_service())
+OFFDEVICE_SERVICES = ("SaveForge's backup service", relayworker_pool_service())
 
 
 def offdevice_service(name):
@@ -622,7 +631,7 @@ def _own_why(error):
     if isinstance(refused, DamagedCopy):
         return 'it sent back a damaged copy (%s)' % refused
     if refused is not None:
-        return "what it sent back failed Save Garage's check"
+        return "what it sent back failed SaveForge's check"
     text = str(error)
     if type(error).__module__ == 'localworker' and text:
         return (text[len('network: '):] if text.startswith('network: ') else text)[:200]
@@ -668,7 +677,7 @@ def _key_fallback(local):
     allowed); the pool keeps its separate keys consent. With no pool service this is `local` itself, byte-for-byte."""
     if POOL_KEYS is None:
         return local                                    # byte-for-byte #200: the single bare key fallback (or None)
-    is_relay = getattr(local, 'SERVICE', '') == 'the Save Garage relay'
+    is_relay = getattr(local, 'SERVICE', '') == 'the SaveForge relay'
     ms = []
     if local is not None and not is_relay:
         ms.append(poolrouting.Member(local))            # the user's own worker as the key fallback: always allowed
@@ -699,7 +708,7 @@ def _crypt_fallback(fallback, backup):
 def build_backends():
     """The services, from config.json (see above): {'own', 'use', 'local' (the key relay's fallback), 'crypto' (the
     user's worker when it does the save crypto), 'backup', 'fallback' (GarlicSaves' fallback for the save crypto),
-    'W'}. Without a worker of the user's own and with the pool off: exactly what Save Garage built before 1.56.0. 'local'
+    'W'}. Without a worker of the user's own and with the pool off: exactly what SaveForge built before 1.56.0. 'local'
     and 'fallback' stay the single #200 services; the pool is folded into the relay's `local` and into W's fallback by
     _key_fallback / _crypt_fallback, so one ordered chain carries the user's own worker, the pool and the backup."""
     own, use = _own_worker()
@@ -762,7 +771,7 @@ _use_backends(build_backends())
 
 
 def backup_state():
-    """state.backupService for the page (docs/API.md): whether this build has Save Garage's backup service (an official
+    """state.backupService for the page (docs/API.md): whether this build has SaveForge's backup service (an official
     build without a worker of the user's own, or with one asked first) and whether the user lets it step in."""
     return {'available': BACKUP is not None, 'on': backup_on()}
 
@@ -829,7 +838,7 @@ def write_private(path, text):
 # 1.60.1 (GitHub #374, macOS 10.12): a config.json that isn't valid JSON (text written into it by something else, a
 # file cut short) made every save_config refuse, while start-up ignored it, so signing in failed with not_saved for
 # good. Such a file is now moved aside as config.json.broken-<time> (the newest CONFIG_BROKEN_KEEP are kept, for a
-# report) and a new one written from the settings Save Garage still holds (CFG: what it read at start-up and saved
+# report) and a new one written from the settings SaveForge still holds (CFG: what it read at start-up and saved
 # since). CONFIG_NOTE: the Show details line that says so, for the Sign in step (state garlic.configNote).
 CONFIG_BROKEN_KEEP = 3
 CONFIG_NOTE = {'line': None}
@@ -854,8 +863,8 @@ def set_aside_config(path, why):
             old.unlink()
         except OSError:
             pass
-    line = ('Settings: the old settings file (config.json in the Save Garage data folder) was unreadable (%s), so it '
-            'was set aside as %s and a new one was written with the %d settings Save Garage still had.'
+    line = ('Settings: the old settings file (config.json in the SaveForge data folder) was unreadable (%s), so it '
+            'was set aside as %s and a new one was written with the %d settings SaveForge still had.'
             % (why, dest.name, len(CFG)))
     CONFIG_NOTE['line'] = line
     log(line)
@@ -866,7 +875,7 @@ def set_aside_config(path, why):
 def config_write_cause(e, path=None):
     """Why config.json couldn't be read or written (an OSError), for the sign-in card and Show details: {'cause':
     'disk_full' | 'read_only' | 'not_owner' | 'folder_not_writable' | 'file_not_writable' | 'denied' | 'other',
-    'line': the Show details line}. Names the errno, never a path (the user name is in it): "the Save Garage data
+    'line': the Show details line}. Names the errno, never a path (the user name is in it): "the SaveForge data
     folder". not_owner: the folder or the file belongs to another user (POSIX st_uid, made with sudo)."""
     path = Path(path or DATA / 'config.json')
     folder = path.parent
@@ -874,27 +883,27 @@ def config_write_cause(e, path=None):
     cause, why = 'other', 'an error the system gave'
     uid = os.getuid() if hasattr(os, 'getuid') else None
     if e.errno in DISK_FULL_ERRNO or getattr(e, 'winerror', None) in DISK_FULL_WINERROR:
-        cause, why = 'disk_full', 'the drive that holds the Save Garage data folder is full'
+        cause, why = 'disk_full', 'the drive that holds the SaveForge data folder is full'
     elif e.errno == errno.EROFS:
-        cause, why = 'read_only', 'the drive that holds the Save Garage data folder is read-only'
+        cause, why = 'read_only', 'the drive that holds the SaveForge data folder is read-only'
     elif e.errno in DENIED_ERRNO or isinstance(e, PermissionError):
         cause, why = 'denied', 'the system refused it (an antivirus or a privacy setting can do that)'
-        for p, what in ((folder, 'the Save Garage data folder'), (path, 'its settings file (config.json)')):
+        for p, what in ((folder, 'the SaveForge data folder'), (path, 'its settings file (config.json)')):
             try:
                 st = p.stat()
             except OSError:
                 continue
             if uid is not None and st.st_uid != uid:
                 cause = 'not_owner'
-                why = ('%s belongs to another user (uid %d, Save Garage runs as uid %d), as when Save Garage was '
+                why = ('%s belongs to another user (uid %d, SaveForge runs as uid %d), as when SaveForge was '
                        'started once with sudo or as an administrator' % (what, st.st_uid, uid))
                 break
         else:
             if folder.exists() and not os.access(str(folder), os.W_OK):
-                cause, why = 'folder_not_writable', 'the Save Garage data folder isn\'t writable'
+                cause, why = 'folder_not_writable', 'the SaveForge data folder isn\'t writable'
             elif path.exists() and not os.access(str(path), os.R_OK | os.W_OK):
                 cause, why = 'file_not_writable', 'its settings file (config.json) isn\'t readable and writable'
-    return {'cause': cause, 'line': 'Settings: config.json in the Save Garage data folder couldn\'t be saved (%s): %s.'
+    return {'cause': cause, 'line': 'Settings: config.json in the SaveForge data folder couldn\'t be saved (%s): %s.'
             % (name, why)}
 
 
@@ -917,7 +926,7 @@ def save_config(remove=(), **changes):
                 bad = 'not a JSON object'
         if bad:
             set_aside_config(path, bad)
-            cur = dict(CFG)                     # what Save Garage read at start-up and saved since
+            cur = dict(CFG)                     # what SaveForge read at start-up and saved since
         elif not changes and not any(k in cur for k in remove):
             return                              # nothing to change: the file is left as it is
         cur.update(changes)
@@ -932,7 +941,7 @@ def save_config(remove=(), **changes):
 
 
 def give_back_data(paths=None, recurse=True):
-    """oldmacports-161 (GitHub #374): Save Garage started with sudo on macOS or Linux (as root, SUDO_UID set): what it
+    """oldmacports-161 (GitHub #374): SaveForge started with sudo on macOS or Linux (as root, SUDO_UID set): what it
     made in the data folder (config.json, downloads, backups, pairings, logs) is given back to the user who started it,
     so a normal start later can read and write it all again (privports.give_back: only inside the data folder, only what
     root owns, never through a symbolic link). Nothing happens on a normal start. Called at start-up (which also repairs
@@ -944,7 +953,7 @@ def give_back_data(paths=None, recurse=True):
         return 0
     if n and paths is None:
         say_log('Started with administrator rights (sudo): %d file%s in the data folder given back to the user who '
-                'started Save Garage.' % (n, '' if n == 1 else 's'))
+                'started SaveForge.' % (n, '' if n == 1 else 's'))
     return n
 
 
@@ -952,7 +961,7 @@ GIVE_BACK_EVERY = 60
 
 
 def give_back_watch():
-    """While Save Garage runs with sudo: give the data folder's new files back every GIVE_BACK_EVERY seconds, so a run
+    """While SaveForge runs with sudo: give the data folder's new files back every GIVE_BACK_EVERY seconds, so a run
     that ends without its exit handlers (a closed Terminal window, a crash) leaves at most a minute's files to root."""
     while True:
         time.sleep(GIVE_BACK_EVERY)
@@ -1005,7 +1014,7 @@ def load_signin():
 UPDATER = updater.Updater(VERSION, updater.detect(ROOT, VERSION, DESKTOP), proxy=G.proxy,
                           busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', True) is not False,
                           skip=CFG.get('skipVersion'))
-RESTART = threading.Event()                                 # set by /api/update/restart: main() starts Save Garage again
+RESTART = threading.Event()                                 # set by /api/update/restart: main() starts SaveForge again
 SRV = {'s': None}
 
 STATE = {'console': None, 'paired': False, 'pairingStatus': 'unpaired', 'session': None, 'user': None, 'entryId': None, 'title': None, 'fileCount': 0,
@@ -1019,8 +1028,8 @@ G.stop = CANCEL                                             # ... and one waitin
 PROC = {'p': None}
 RELAY = {'r': None}
 
-# ---------------- the Save Garage line (engine/saveline.py; dev_scratch/research/queue/01-design.md) ----------------
-# Save Garage's own waiting line for GarlicSaves at savegarage.dev/queue/v1, apart from the community pool. OFF by
+# ---------------- the SaveForge line (engine/saveline.py; dev_scratch/research/queue/01-design.md) ----------------
+# SaveForge's own waiting line for GarlicSaves at savegarage.dev/queue/v1, apart from the community pool. OFF by
 # default: config.json "saveLine": true, or SAVEGARAGE_QUEUE=1 (=0 forces it off). It works with waiting in GarlicSaves'
 # queue (#253): with that off, nothing waits, in the line or anywhere. Only an official build (a release token) takes
 # part; the line never sees a save, a key request, an account or the sign-in. Whatever goes wrong with it, the app goes
@@ -1084,7 +1093,7 @@ def line_state():
 
 def reach_out_after():
     """The seconds the pairing and the send-back wait for the PS5's search before they announce themselves to it (GitHub
-    #333), or 0: never. Windows only, and only with "Let Save Garage reach out to the PS5" on (see DT_ANNOUNCE_AFTER)."""
+    #333), or 0: never. Windows only, and only with "Let SaveForge reach out to the PS5" on (see DT_ANNOUNCE_AFTER)."""
     return DT_ANNOUNCE_AFTER if DT_ANNOUNCE_AFTER and CFG.get(REACH_OUT_SETTING) is True else 0
 
 
@@ -1133,7 +1142,7 @@ def line_can_skip(lane):
 
 
 def line_reserve(kind):
-    """Before a download's or a send-back's PS5 step: wait for a transfer turn in the Save Garage line, so the keys
+    """Before a download's or a send-back's PS5 step: wait for a transfer turn in the SaveForge line, so the keys
     are asked for when GarlicSaves can give them in time (the PS5 gives up after about 30 s, NW-102254-4). The page
     says "Get your PS5 ready, you're next", then "It's your turn" with a start window. Nothing to do when the line is
     off or can't be reached (fail-open), or when the player's own PS5 gives the keys first."""
@@ -1143,7 +1152,7 @@ def line_reserve(kind):
         # 02-research 3.2: keys that take 10 s or more can't make a PS5 transfer, so a turn would be wasted. Another key
         # source can do it (the player's own PS5, the backup relay or the pool, with their consent): the relay asks
         # it first while GarlicSaves' keys are slow (OracleRelay._degraded), so go ahead without a turn.
-        log('GarlicSaves\' transfer keys are slow right now, so Save Garage asks its other key sources first.')
+        log('GarlicSaves\' transfer keys are slow right now, so SaveForge asks its other key sources first.')
         with LOCK:
             JOB['keyNote'] = 'sources'
         return None
@@ -1153,18 +1162,18 @@ def line_reserve(kind):
     try:
         turn = LINE.wait_turn('transfer', 'keys', stop=CANCEL, limit=None if math.isinf(limit) else limit)
     except saveline.LineSkipped:
-        log('Not waiting in the Save Garage line: going ahead now.')
+        log('Not waiting in the SaveForge line: going ahead now.')
         return None
     if not turn.real and not math.isinf(limit) and time.monotonic() - TURN['since'] >= limit:
         # the line used up the wait the player allows (02-research 2.7.1): say so, never start a fresh wait
-        raise Fail('key_queue_cap', "waited %d min in the Save Garage line, the most Save Garage is set to wait"
+        raise Fail('key_queue_cap', "waited %d min in the SaveForge line, the most SaveForge is set to wait"
                    % max(1, round(limit / 60)))
     if turn.express or turn.ticket is not None:     # an express turn's ticket comes from a join made in parallel
         TURN['p'] = turn
-        log('Your turn in the Save Garage line: %s.'
+        log('Your turn in the SaveForge line: %s.'
             % ('start Data Transfer on the PS5 now' if kind == 'upload' else 'connecting to the PS5'))
     else:
-        log('The Save Garage line is off or can\'t be reached: going to GarlicSaves directly, as before.')
+        log('The SaveForge line is off or can\'t be reached: going to GarlicSaves directly, as before.')
     return turn
 
 
@@ -1213,7 +1222,7 @@ USER_DIR_RE = re.compile(r'(?i)((?:\b[A-Z]:(?:\\\\|\\|/)+(?:Users|Documents and 
 
 def internal_detail(e, step):
     """internalopen-160: Show details for an 'internal' answer, so the next report says what failed: the step (the
-    request or the job), the exception's class, the function and file of Save Garage where it was raised (no folder),
+    request or the job), the exception's class, the function and file of SaveForge where it was raised (no folder),
     then its text; scrubbed (no data folder, home folder, user name or console ID) and at most 300 characters."""
     where = ''
     try:
@@ -1280,7 +1289,7 @@ LIMITS_FILE = 'garlic-limits.json'             # in the data folder: GarlicSaves
 def keep_limits():
     """From now on keep GarlicSaves' rate limit, the backup-first span and the key relay's pause in the data folder
     (garlic.LimitStore, 1.56.0), and take up the ones still on from before a restart, so a restart doesn't ask GarlicSaves
-    again during a limit. Called once as Save Garage starts (main), before the key relay is made. Says in the log what
+    again during a limit. Called once as SaveForge starts (main), before the key relay is made. Says in the log what
     it took up: times only."""
     got = G.keep_limits(garlic.LimitStore(DATA / LIMITS_FILE))
     now = time.monotonic()
@@ -1291,16 +1300,16 @@ def keep_limits():
 
 
 def key_backup_allowed():
-    """Whether the maintainer key relay may be asked (1.52.0): a worker on the user's own console always; Save Garage's
+    """Whether the maintainer key relay may be asked (1.52.0): a worker on the user's own console always; SaveForge's
     relay at savegarage.dev (the backup key service) only while the user lets the backup service step in (backup_on).
     The pool has its own, separate consent (pool_keys_allowed). KEY_CHAIN wires these as per-member gates; this helper
     stays as the maintainer-relay gate the chain uses and the one the page and tests read."""
-    return getattr(LOCAL_WORKER, 'SERVICE', '') != 'the Save Garage relay' or backup_on()
+    return getattr(LOCAL_WORKER, 'SERVICE', '') != 'the SaveForge relay' or backup_on()
 
 
 # ---------------- the transfer keys before a send-back (1.56.0) ----------------
 # 8 Dec 2026, four players on 1.55.0: a send-back started while GarlicSaves had no worker free ("no worker free after
-# 30 s"), then Save Garage paused its key requests, and the PS5 showed "can't transfer data" or NW-102254-4. They had
+# 30 s"), then SaveForge paused its key requests, and the PS5 showed "can't transfer data" or NW-102254-4. They had
 # deleted the save on the PS5 first, as the Send back step says, so the console was left with none (the edits were
 # safe on the computer). Now the Send back step asks key_service_check before it shows the delete step, and job_upload
 # refuses to start (key_service_busy) while the keys can't come: the relay's pause, a rate limit, or GarlicSaves' newest
@@ -1324,7 +1333,7 @@ def key_service_state():
     without Priority, or no worker is online), 'busy' (its newest key request got no keys in time, KEY_BUSY_RECENT, or
     the free queue is closed and Priority isn't known) or 'worker' (the user's own worker didn't answer and there is no
     GarlicSaves sign-in), 'seconds': left of the pause or the limit, or until the free queue reopens, or None}.
-    From what Save Garage knows already: nothing is sent to find out. Ready whenever the keys can come from the
+    From what SaveForge knows already: nothing is sent to find out. Ready whenever the keys can come from the
     user's own worker (unless it didn't answer when last asked), or from a fallback the user lets step in
     (key_fallback_ready: the maintainer relay with the backup switch, or the pool with its keys consent; the relay
     asks it first while GarlicSaves can't). The pool counts here only with that consent, so it never hides a
@@ -1394,7 +1403,7 @@ KEY_GATE_EVERY = 2        # seconds between two looks while the gate waits (noth
 KEY_GATE_PROBE = 30       # seconds between two probes of GarlicSaves while it waits (G.reachable: its public stats)
 KEY_STATS_FRESH = 120     # seconds GarlicSaves' stats count for here (the page's GS_FRESH)
 KEY_GATE_WAITS = ('limited', 'paused', 'closed', 'busy', 'down', 'unreachable')     # the reasons the gate waits out
-KEY_GATE_WORDS = {'limited': "this sign-in reached GarlicSaves' limit", 'paused': "Save Garage's pause after slow key "
+KEY_GATE_WORDS = {'limited': "this sign-in reached GarlicSaves' limit", 'paused': "SaveForge's pause after slow key "
                   'requests', 'closed': "GarlicSaves' free queue is closed", 'busy': 'GarlicSaves is very busy',
                   'down': 'GarlicSaves has no workers online', 'unreachable': "GarlicSaves can't be reached"}
 # a send-back whose key requests all came to nothing, with no file and no data connection, that then hears nothing from
@@ -1403,7 +1412,7 @@ KEYS_GAVE_UP = 180
 
 
 def garlic_stats_known():
-    """GarlicSaves' public stats as Save Garage last read them, never asking: the page's (GARLIC_STATS.peek) or the
+    """GarlicSaves' public stats as SaveForge last read them, never asking: the page's (GARLIC_STATS.peek) or the
     key check's probe (G.reach_stats, garlic.Garlic.reachable), whichever is newer. garlicstats' form, with 'ok' and
     'age' (seconds since they were read); ok False when there are none."""
     best = GARLIC_STATS.peek()
@@ -1459,9 +1468,9 @@ def key_gate(probe=False):
 def key_gate_wait():
     """Right before a send-back's PS5 step (job_upload): while a key request couldn't go out at once (key_gate), wait,
     sending nothing, with the page's "Waiting for GarlicSaves before we start the PS5 step" (stage key_gate,
-    job.keyGate), for as long as the queue-wait setting lets Save Garage wait (key_gate_cap after it, cancelled on
+    job.keyGate), for as long as the queue-wait setting lets SaveForge wait (key_gate_cap after it, cancelled on
     Cancel). With that setting off, or for a reason waiting doesn't fix, key_service_busy at once, as before 1.60.0.
-    The stats it goes by are the latest Save Garage has; when they are older than KEY_STATS_FRESH they are read
+    The stats it goes by are the latest SaveForge has; when they are older than KEY_STATS_FRESH they are read
     first (key_gate's probe: signed in, and GarlicSaves the only key source), and every KEY_GATE_PROBE seconds while
     it waits."""
     known = garlic_stats_known()
@@ -1473,7 +1482,7 @@ def key_gate_wait():
     limit = G.hold_limit()
     t0 = probed = time.monotonic()
     log('Waiting for GarlicSaves before the PS5 step: %s. A PS5 waits only about %d minutes for its transfer keys, so '
-        'Save Garage starts the PS5 step once a key request can go out at once. Nothing is sent meanwhile.'
+        'SaveForge starts the PS5 step once a key request can go out at once. Nothing is sent meanwhile.'
         % (KEY_GATE_WORDS.get(g['why'], g['why']), PS5_KEY_MINUTES))
     stage('key_gate')
     last = g['why']
@@ -1557,13 +1566,13 @@ atexit.register(cleanup_session_pairings)
 # awake-161 (GitHub #380, Discord): while a job runs (a save job waiting in GarlicSaves' queue or for the backup service,
 # a send-back) or saves are being decrypted in the background, the computer is kept from sleeping (engine/keepawake.py:
 # system sleep only, the display may sleep), and let sleep again once the last of them ends, fails or is cancelled, and
-# when Save Garage exits (awake_off). state.awake says so to the page. A failing OS call is said once in the job log.
+# when SaveForge exits (awake_off). state.awake says so to the page. A failing OS call is said once in the job log.
 AWAKE = keepawake.KeepAwake(log=lambda m: log(m), enabled=False)     # main() enables it: never in tests
 atexit.register(AWAKE.shutdown)
 
 
 def awake_off():
-    """Let the computer sleep again before Save Garage exits or restarts (the os._exit paths skip atexit). Never raises."""
+    """Let the computer sleep again before SaveForge exits or restarts (the os._exit paths skip atexit). Never raises."""
     AWAKE.shutdown()
 
 
@@ -1652,7 +1661,7 @@ def account_prefix(account_id):
     return hashlib.sha256(int(v).to_bytes(8, 'big')).digest()
 
 
-# Experimental, for a host that can't take the PS5's pairing connection (Save Garage for Android, where the PS5 may not
+# Experimental, for a host that can't take the PS5's pairing connection (SaveForge for Android, where the PS5 may not
 # follow other ports): SAVEGARAGE_PSN_ACCOUNT_ID, the console owner's PSN account ID, stands in for a pairing. A download
 # connects only out to the PS5, so with it nothing has to reach the phone. Sending back still needs the PS5 to connect in.
 PSN_ACCOUNT_PREFIX = account_prefix(os.environ.get('SAVEGARAGE_PSN_ACCOUNT_ID'))
@@ -1721,7 +1730,7 @@ class Fail(Exception):
         self.info = info or {}                  # more for the page, in the job's error as it is (disk_full: 'free', 'need')
 
 
-# ---------------- a full drive, or a data folder this computer won't let Save Garage write in (1.57.0) ----------------
+# ---------------- a full drive, or a data folder this computer won't let SaveForge write in (1.57.0) ----------------
 # jriftq (Discord, 1.56.0, Windows): opening the editor ended with "Problem: internal ... OSError(28, 'No space left on
 # device')" and a traceback: the drive was full. Any OSError a job, a background decrypt or a request ends with goes
 # through os_fail first: a full drive (ENOSPC, EDQUOT; Windows ERROR_DISK_FULL 112, ERROR_HANDLE_DISK_FULL 39) is
@@ -1777,7 +1786,7 @@ def os_error_kind(e):
 
 def disk_full_fail(what='', free=None, need=DISK_MIN_FREE):
     """Fail('disk_full'): the detail says what was being written and how much is free, info gives the page the free
-    bytes ('free', None when unknown) and what Save Garage asks for ('need')."""
+    bytes ('free', None when unknown) and what SaveForge asks for ('need')."""
     free = disk_free() if free is None else free
     said = '%s; ' % what if what else ''
     room = 'free on the data folder\'s drive: %s' % ('unknown' if free is None else '%d MB' % (free // (1024 * 1024)))
@@ -1798,8 +1807,8 @@ def os_fail(e):
 # wilmer789. (Discord, Windows in Portuguese, version unknown): decrypting ended with "Error code: internal" and
 # FileNotFoundError(2, 'O sistema não pode encontrar o caminho especificado'), Windows' "The system cannot find the path
 # specified" (ERROR_PATH_NOT_FOUND, 3, which Python gives as errno 2), and was taken for the GarlicSaves outage. Windows
-# says that for a folder that isn't there (removed by a cleaner or an antivirus while Save Garage used it, or never made)
-# and for a path past MAX_PATH when long paths aren't on. The paths Save Garage builds that long now use the extended
+# says that for a folder that isn't there (removed by a cleaner or an antivirus while SaveForge used it, or never made)
+# and for a path past MAX_PATH when long paths aren't on. The paths SaveForge builds that long now use the extended
 # form (winpath; slotreuse's caches, the decrypted folders) and curl gets its files by name from their folder
 # (garlic.curl_file). What is left ends with data_path_missing, not internal: path_fail names the folder (as scrub
 # shows it: no user name) and how long the path was, and the page's card says what to do (a shorter data folder for a
@@ -1985,7 +1994,7 @@ def port_words(d):
 
 
 def port_in_use_fail(line, busy=None):
-    """port_in_use for the send tool, with what was in use and, when it is Save Garage's own send tool left over from an
+    """port_in_use for the send tool, with what was in use and, when it is SaveForge's own send tool left over from an
     earlier send-back (leftover_send_tools), its process: the card then offers to end it and try again."""
     info = {}
     if busy and isinstance(busy.get('port'), int):
@@ -1993,7 +2002,7 @@ def port_in_use_fail(line, busy=None):
     left = leftover_send_tools()
     if left:
         info['ownTool'] = {'pid': left[0].pid}
-        log('The PS5 connection is held by a send tool Save Garage started for an earlier send-back (process %d), still '
+        log('The PS5 connection is held by a send tool SaveForge started for an earlier send-back (process %d), still '
             'running.' % left[0].pid)
     return Fail('port_in_use', line, info=info)
 
@@ -2100,7 +2109,7 @@ def swap_in(folder, files, mark):
     None for a file to remove}) and its mark (made last), put in place together or not at all. Each new file is written
     whole beside its place first and a plan (.<folder>.swap.json) says what goes where; then only renames are left, the
     mark's last. A failure before the plan is written changes nothing; one after it is undone here (undo_swap), and a
-    power cut is finished as Save Garage starts (settle_swaps), the new folder being whole by then. Until 1.57.0 the
+    power cut is finished as SaveForge starts (settle_swaps), the new folder being whole by then. Until 1.57.0 the
     folder was swapped first and the checks ran after it, so a failed second edit left its folder marked to be sent with
     the first edit's changes on the page. Everything staged, then the plan, is on the disk (fsync) before the first rename:
     a plan a power cut left is never empty, nor are the parts it points to."""
@@ -2251,7 +2260,7 @@ def _settle_bad_plan(plan, err):
 
 
 def settle_swaps(mod):
-    """What a swap cut short (a power cut, Save Garage closed) left in a download's mod/ folder, settled: one whose plan
+    """What a swap cut short (a power cut, SaveForge closed) left in a download's mod/ folder, settled: one whose plan
     was written has its new parts whole, so it is finished (finish_swap); one being undone is undone to the end; one whose
     plan can't be read is put back, or cleared if it was all in (_settle_bad_plan); otherwise each part set aside
     (.<name>.old) comes back where its place is empty, and what was staged (.<name>.part) goes. Returns what was done,
@@ -2284,7 +2293,7 @@ def settle_swaps(mod):
 
 
 def settle_all_swaps():
-    """settle_swaps for every download and recovery copy on this computer, as Save Garage starts (main): a save whose
+    """settle_swaps for every download and recovery copy on this computer, as SaveForge starts (main): a save whose
     edits were being saved when it was closed is then either as it was or saved whole, never a mix. Says in the log
     what it did."""
     for mod in sorted([*DATA.glob('consoles/*/sessions/*/mod'), *DATA.glob('consoles/*/sessions/*/recoveries/*/mod')]):
@@ -2317,7 +2326,7 @@ GARLIC_REFUSED = {'rate_limited': 'garlic_rate_limited', 'key_disabled': 'garlic
 # A save job the worker ran and failed (garlic.JobFailed, from GarlicSaves, the backup service or the PS5 helper) whose
 # message is known gets its own code; any other stays 'internal' with its traceback. 'Cannot finalize the populated CoW
 # image' is the encrypt worker's last step (GarlicTransfer worker.c, chives_ppr_convert_cow): the filled image could not
-# be grown to its size and given its system region on the worker's console. What Save Garage sends is checked for that
+# be grown to its size and given its system region on the worker's console. What SaveForge sends is checked for that
 # step before it goes (encsave.check_cow: enc_cow_layout, and from 1.57.0 enc_cow_size for a data region the worker
 # can't finish, which normalize_allocation fixes on a geometry it knows), so this one is the worker's; nothing was made
 # or changed.
@@ -2361,7 +2370,7 @@ def start_job(kind, fn, slots=None, target=None):
     None for every other job. target (retrydec-161): what a redecrypt job decrypts (state.job.target, {'backup': the
     download's "<console>/<date>", 'save': the story save asked for or None}), so the page shows it by that download."""
     with LOCK:
-        if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
+        if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while SaveForge restarts
             raise Fail('busy')
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
                    wait=None, log=[], accountSaid=False, slotFile=None, slotFiles=list(slots) if slots else None, target=target, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={},
@@ -2372,11 +2381,11 @@ def start_job(kind, fn, slots=None, target=None):
         JOB.pop('keyNote', None)                # a send-back that skipped the line for the other key sources
         CANCEL.clear()
         job_id = JOB['id']
-    LINE.warm()                                 # the Save Garage line's light, read now so no GarlicSaves job waits for it
+    LINE.warm()                                 # the SaveForge line's light, read now so no GarlicSaves job waits for it
     t0 = time.monotonic()
 
     def clock_first(code, detail):
-        """1.55.0: when one of Save Garage's relays refused a request of this job for this computer's clock (HTTP 401,
+        """1.55.0: when one of SaveForge's relays refused a request of this job for this computer's clock (HTTP 401,
         garlic.ClockRefused, either relay), the job ends with backup_clock whatever else failed after it (GarlicSaves'
         error, a timeout): the clock is the cause the player can fix. A Cancel stays a Cancel, and so do the endings that
         are about the player's own steps or the save, not a service (CLOCK_KEEPS)."""
@@ -2394,13 +2403,13 @@ def start_job(kind, fn, slots=None, target=None):
         code, detail = clock_first(code, detail)
         log('FAIL %s %s' % (code, detail))
         error = {'code': code, 'detail': scrub(detail)[:300]}
-        if code == 'disk_full' and info:        # the bytes free on the data folder's drive, and what Save Garage asks for
+        if code == 'disk_full' and info:        # the bytes free on the data folder's drive, and what SaveForge asks for
             error.update({k: info[k] for k in ('free', 'need') if k in info})
         if code == 'save_autosave_too_big' and info:  # how big the Autosave would get, and its limit (patch_prepare)
             error.update({k: info[k] for k in ('size', 'limit', 'before') if isinstance(info.get(k), int)})
         if code == 'data_path_missing' and info:  # the folder that wasn't there and how long its path was (path_fail)
             error.update({k: info[k] for k in PATH_INFO if k in info})
-        if code == 'port_in_use' and info:     # portleft-160: the port, and Save Garage's own left-over send tool
+        if code == 'port_in_use' and info:     # portleft-160: the port, and SaveForge's own left-over send tool
             if isinstance(info.get('port'), int):
                 error['port'] = info['port']
             if isinstance(info.get('ownTool'), dict) and isinstance(info['ownTool'].get('pid'), int):
@@ -2444,7 +2453,7 @@ def start_job(kind, fn, slots=None, target=None):
                 run_job()
         finally:
             scans_changed()                     # statespeed-161: a download, a send-back or saved edits: read again
-            line_turn_end()                     # the Save Garage line hears how a transfer turn went
+            line_turn_end()                     # the SaveForge line hears how a transfer turn went
             give_back_data()                    # started with sudo: the job's downloads and backups stay the user's
 
     def run_job():
@@ -2639,7 +2648,7 @@ def kill_proc():
     sendtool.forget(DATA, getattr(p, 'pid', None))
 
 
-# portleft-160: Save Garage's own send tool left running by an earlier send-back (engine/sendtool.py): found by the
+# portleft-160: SaveForge's own send tool left running by an earlier send-back (engine/sendtool.py): found by the
 # ports it holds or this data folder's record, checked to be this engine's program, command line and data folder and
 # started by nothing alive but this engine, and ended by its PID only. Never another program, never by name.
 def send_tool_owner():
@@ -2656,7 +2665,7 @@ def current_tool_pids():
 
 
 def leftover_send_tools():
-    """Save Garage's own send tools left over from earlier send-backs: [psutil.Process]; none in process-free mode."""
+    """SaveForge's own send tools left over from earlier send-backs: [psutil.Process]; none in process-free mode."""
     if INPROC:
         return []
     try:
@@ -2666,7 +2675,7 @@ def leftover_send_tools():
 
 
 def end_leftover_send_tools(procs=None):
-    """End Save Garage's own send tools left over from earlier send-backs (leftover_send_tools, or procs). Returns the
+    """End SaveForge's own send tools left over from earlier send-backs (leftover_send_tools, or procs). Returns the
     PIDs that were ended."""
     procs = leftover_send_tools() if procs is None else procs
     if not procs:
@@ -2676,11 +2685,11 @@ def end_leftover_send_tools(procs=None):
     except Exception:
         gone = []
     for pid in gone:
-        log('A send tool Save Garage started for an earlier send-back was still running (process %d) and held the PS5 '
-            'connection. Save Garage ended it.' % pid)
+        log('A send tool SaveForge started for an earlier send-back was still running (process %d) and held the PS5 '
+            'connection. SaveForge ended it.' % pid)
     for p in procs:
         if p.pid not in gone:
-            log('A send tool Save Garage started for an earlier send-back is still running (process %d) and could not '
+            log('A send tool SaveForge started for an earlier send-back is still running (process %d) and could not '
                 'be ended.' % p.pid)
     return gone
 
@@ -2695,7 +2704,7 @@ def spawn(args, env=None, stdin_text=None):
 
 
 def run_tool(args, timeout=120):
-    # stdin=DEVNULL (macstdio-160, macOS 10.12, 1.59.5): never Save Garage's own standard input, which may be closed or
+    # stdin=DEVNULL (macstdio-160, macOS 10.12, 1.59.5): never SaveForge's own standard input, which may be closed or
     # belong to a Terminal that has gone; the new Python then stopped at once (init_sys_streams, Errno 9) on Send back
     r = subprocess.run(py_cmd(*args), cwd=str(DATA), env=vendor_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout, creationflags=NOWIN)
     if r.returncode != 0:                       # a full drive, the data folder refused: said plainly (tool_os_fail)
@@ -2821,10 +2830,10 @@ def key_in_use():
 
 def sign_out():
     """Sign out of GarlicSaves on this computer (POST /api/signout, this computer only): forget the sign-in's entry in
-    config.json (the worker key, the installation ID GarlicSaves gave with it, the username) and what Save Garage knows
+    config.json (the worker key, the installation ID GarlicSaves gave with it, the username) and what SaveForge knows
     of that account (ACCOUNT_INFO), so the next sign-in can be another account. GarlicSaves documents no way to end an
     installation's key from the app (garlicsaves.com/api/docs, 11 Dec 2026), so nothing is sent: the key is only
-    forgotten here. Save Garage's own install ID (installtoken.py, install-token.json) is not the account's and stays.
+    forgotten here. SaveForge's own install ID (installtoken.py, install-token.json) is not the account's and stays.
     Refused with busy while a task or a background decrypt runs (key_in_use), which may still need the key."""
     with LOCK:
         if key_in_use():
@@ -2853,7 +2862,7 @@ ACCOUNT_SAYS = {True: 'Priority found', False: 'no Priority', None: 'Priority no
 
 def priority_status(now=None):
     """What is known of the signed-in account's GarlicSaves Priority, and where from: (value, source, at). value True,
-    False or None; source 'check' (GarlicSaves said so since Save Garage started: the account check, or the sign-in's
+    False or None; source 'check' (GarlicSaves said so since SaveForge started: the account check, or the sign-in's
     answer), 'kept' (1.59.3, GitHub #348: remembered from an earlier answer, at: its Unix time, see PRIORITY_KEPT),
     'unknown' (neither), or None with no stored sign-in, a development key or a refused key (value None)."""
     with LOCK:
@@ -2973,7 +2982,7 @@ def account_check(force=True):
 
 
 def garlic_state():
-    """state.garlic for the page (docs/API.md): whether Save Garage is signed in to GarlicSaves, and how a sign-in is
+    """state.garlic for the page (docs/API.md): whether SaveForge is signed in to GarlicSaves, and how a sign-in is
     going. Never the key."""
     with LOCK:
         a, s, info = ACCOUNT['signin'], dict(SIGNIN), ACCOUNT_INFO['info']
@@ -3006,7 +3015,7 @@ def garlic_state():
 
 
 def garlic_health():
-    """state.garlicHealth for the status pill (docs/API.md): how GarlicSaves has been answering Save Garage's own requests
+    """state.garlicHealth for the status pill (docs/API.md): how GarlicSaves has been answering SaveForge's own requests
     lately (garlic.Health: nothing is sent to find out), or the rate limit it has put on this sign-in. Timings only.
     None until there is something to say."""
     if G.limited():
@@ -3021,14 +3030,14 @@ def failover_state():
     """state.failover for the usage view (private): only present when a local worker is configured. How GarlicSaves is
     answering, and how many key requests the local worker has served because GarlicSaves couldn't. Counts and timings
     only; nothing about a save or an account. With a worker of the user's own (1.56.0): how it is used ('use'), what it
-    has done since Save Garage started ('own': keys and save jobs) and the save jobs GarlicSaves' side did in its place
+    has done since SaveForge started ('own': keys and save jobs) and the save jobs GarlicSaves' side did in its place
     ('toGarlic', "first" only)."""
     if OWN is not None:
         r = RELAY['r']
         out = {'worker': True, 'kind': 'worker', 'use': OWN_USE, 'localKeys': OWN_STATS['keys'], 'garlic': garlic_health(),
                'host': OWN.host, 'own': dict(OWN_STATS), 'crypto': _CRYPTO_FALLBACK is not None}
         if OWN_USE == 'first' and LOCAL_WORKER is not None:
-            out['relayKeys'] = getattr(r, 'local_keys', 0) if r else 0   # Save Garage's relay, behind GarlicSaves
+            out['relayKeys'] = getattr(r, 'local_keys', 0) if r else 0   # SaveForge's relay, behind GarlicSaves
         side = _garlic_side()
         if isinstance(side, garlic.FailoverGarlic) and side.fallback is OWN:
             out['saveJobs'] = dict(side.failovers)         # tries it made because GarlicSaves couldn't
@@ -3038,7 +3047,7 @@ def failover_state():
     if LOCAL_WORKER is None:
         return None
     r = RELAY['r']
-    kind = 'relay' if getattr(LOCAL_WORKER, 'SERVICE', '') == 'the Save Garage relay' else 'worker'
+    kind = 'relay' if getattr(LOCAL_WORKER, 'SERVICE', '') == 'the SaveForge relay' else 'worker'
     out = {'worker': True, 'kind': kind, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
            'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host') if kind == 'worker' else None}
     if isinstance(W, garlic.FailoverGarlic):            # decrypt/encrypt/resign the worker did because GarlicSaves couldn't
@@ -3313,7 +3322,7 @@ def _select_console(c):
             restore_session()
         except Exception as e:
             log('restore skipped: %r' % e)
-        if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
+        if JOB['status'] != 'running':      # what a recovery cut short by closing SaveForge left
             sweep_recoveries(console_dir() / 'sessions')
         (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
 
@@ -3355,7 +3364,7 @@ def job_pair():
             continue
         if ev.get('type') == 'status' and 'connected' in ev.get('message', ''):
             stage('pair_reading')
-        if ev.get('type') == 'keywait':         # the PS5 gave up on slow keys: the page asks for Save Garage Pairing again
+        if ev.get('type') == 'keywait':         # the PS5 gave up on slow keys: the page asks for SaveForge Pairing again
             with LOCK:
                 JOB['queueWait'] = {'since': (JOB.get('queueWait') or {}).get('since') or t0}
             stage('pair_key_retry')
@@ -3394,9 +3403,9 @@ DECRYPT_TRIES = 3                       # decrypts of one slot, in all, before i
 class Unreadable(Exception):
     """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save),
     'decrypt' (the decrypt job itself failed on this file, garlic.JobFailed: 'No saves could be decrypted' for an
-    Autosave whose manual saves decrypted fine), 'layout' (a save, but not laid out the way Save Garage knows) or
+    Autosave whose manual saves decrypted fine), 'layout' (a save, but not laid out the way SaveForge knows) or
     'empty' (1.53.0: a good copy of a slot the game hasn't saved anything in, empty_copy()).
-    backup: Save Garage's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
+    backup: SaveForge's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
 
     def __init__(self, name, why, detail='', backup=False):
         super().__init__('%s: %s %s' % (name, why, detail))
@@ -3423,7 +3432,7 @@ def empty_copy(name, top):
     """Whether a decrypted slot folder is a good copy of a slot with no save in it (1.53.0, GitHub #157). The Autosave's
     memory.dat is a fixed 2 MiB file that starts out as zeros, and the game writes its save container (ASAV) from byte 0
     (every Autosave seen, 40 copies from three title IDs, holds one at 0 and only there). Until the game saves there, or
-    for a PS5 account that opened the game without saving, the file is still zeros. GarlicSaves and Save Garage's backup
+    for a PS5 account that opened the game without saving, the file is still zeros. GarlicSaves and SaveForge's backup
     service both hand such a file back as it is, so asking them again can't help: its first EMPTY_HEAD bytes are zero
     and chives.dat (the file as the game wrote it, when the service keeps it) holds no ASAV either. A damaged copy
     (issue #11: a save file starting with ASAV, chives.dat missing) never looks like this."""
@@ -3494,9 +3503,9 @@ def load_slot(sess, name, enc_path, backend=None, progress=True, report=None):
     a GarlicSaves that is down and no connection still end the whole job (they would fail every slot the same way).
     backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend).
     On W with a fallback the user lets step in (garlic.FailoverGarlic), each copy is checked as it comes back (1.52.0):
-    a damaged one from GarlicSaves has the fallback (Save Garage's backup service, or the user's own worker) asked for
+    a damaged one from GarlicSaves has the fallback (SaveForge's backup service, or the user's own worker) asked for
     the slot at once, and the first good copy is used. When the fallback's copy is damaged too, the slot is left out
-    without asking again (Unreadable 'damaged', backup=True when it was Save Garage's backup service). A good copy of
+    without asking again (Unreadable 'damaged', backup=True when it was SaveForge's backup service). A good copy of
     an empty slot (empty_copy()) is Unreadable 'empty' at once, without asking anyone again (1.53.0).
     progress: say in the running job's state which service has it (crypto_kw); False for a decrypt in the background
     (request_decrypt), which isn't part of whatever job runs meanwhile. report (1.59.0, with progress False): hears
@@ -3690,7 +3699,7 @@ def copy_to_user(sess, lib, entry_id, target):
             if problem:
                 raise DamagedCopy(problem, path)
         try:
-            G.line_lane = 'quick'               # the Save Garage line: a short check never waits behind big jobs
+            G.line_lane = 'quick'               # the SaveForge line: a short check never waits behind big jobs
             try:
                 top = Path(W.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s)),
                                      **crypto_kw(probe.name, 'decrypt', check=readable)))
@@ -4637,7 +4646,7 @@ def summarize(plog):
 RESTORE_HOURS = float(os.environ.get('SAVEGARAGE_RESTORE_HOURS', 6))
 # 1.60.0 (nostory-160): a download whose saves were made ready to send (job_send_prep, job_upload) carries SEND_MARK.
 # From then on the Send back step may have said to delete the PS5's save, so after a restart that download comes back
-# for up to SEND_RESTORE_DAYS, not only RESTORE_HOURS: players deleted the save, Save Garage was closed or restarted
+# for up to SEND_RESTORE_DAYS, not only RESTORE_HOURS: players deleted the save, SaveForge was closed or restarted
 # more than six hours after the download, and the step showed no download, so the PS5 had no save and nothing to send.
 SEND_MARK = 'send-ready'
 SEND_RESTORE_DAYS = 7
@@ -4978,7 +4987,7 @@ def _decrypt_first(sess, imgs, owner, title, cdir, want=None):
     by_name = {f.name: f for f in imgs if SLOT_RE.fullmatch(f.name)}
     order = page_order(by_name)
     ready, skipped = {}, []
-    backup_bad = False                          # Save Garage's backup service sent back a damaged copy of one too
+    backup_bad = False                          # SaveForge's backup service sent back a damaged copy of one too
     cache_of = {n: slotreuse.scope(cdir, owner, title, n) for n in order}
     for n in order:                             # what can be read without a decrypt job
         try:
@@ -5164,7 +5173,7 @@ def decrypt_note(info, news):
     GarlicSaves never had it), 'back' (1.59.1: the backup service was busy, so GarlicSaves has it again, the backup
     still trying; 1.60.0: 'backPrio' when that was for the account's Priority, 'backWorkers' for its workers online), 'worker' / 'bothWorker' (the user's own PS5, alone or alongside GarlicSaves), 'opening', and (1.59.4) 'waitClosed' / 'waitLimited':
     waiting for GarlicSaves' free queue to reopen (waiting: how many wait in it, when its stats say) or its limit to pass,
-    with the backup service busy too, both tried. 'garlic' is True once GarlicSaves itself had the save (the first 'sending' is Save Garage's own)."""
+    with the backup service busy too, both tried. 'garlic' is True once GarlicSaves itself had the save (the first 'sending' is SaveForge's own)."""
     if 'try' in news:
         info.update(attempt=news['try'], tries=news.get('tries'), stage=None, position=None, pool=False,
                     garlic=False if news['try'] == 1 else info.get('garlic', False), said=False)
@@ -5175,7 +5184,7 @@ def decrypt_note(info, news):
     service, status = news.get('service') or 'garlic', news.get('status')
     if service in ('both', 'bothWorker') or (service == 'garlic' and info.get('said')):
         info['garlic'] = True
-    info['said'] = True                         # crypto_kw's first word ('sending') is Save Garage's, not GarlicSaves'
+    info['said'] = True                         # crypto_kw's first word ('sending') is SaveForge's, not GarlicSaves'
     if service == 'garlic' and status is None:  # no word from GarlicSaves yet (the race's first look): as it was
         stage = info.get('stage') if info.get('stage') in ('sending', 'queue', 'limited', 'working') else 'sending'
     elif service == 'garlic':
@@ -5708,7 +5717,7 @@ def restore_session(selected_session=None):
 # known, so these waits stay as they are.
 KEY_WAIT = 30
 KEY_RETRY_WAIT = 5                      # seconds before the one automatic second try when the key service was too slow
-# GitHub #253: while Save Garage waits in GarlicSaves' queue (G.holds()), the transfer code of a download or a pairing
+# GitHub #253: while SaveForge waits in GarlicSaves' queue (G.holds()), the transfer code of a download or a pairing
 # waits up to KEY_HOLD seconds for each set of keys (DT_ORACLE_WAIT), and a download stops waiting at once when the PS5
 # closes its connection meanwhile. How long a PS5 keeps its side of the handshake open isn't known, so each try is held
 # at most this long; when the PS5 gave up, the download tries again by itself (QUEUE_RETRY_WAITS apart, the last one on
@@ -5796,7 +5805,7 @@ def download_try(opts):
 
 def queue_retry(tries, held, code, refused, detail):
     """GitHub #253: a download try before the power prompt ended because GarlicSaves' key service kept it waiting (code
-    key_timeout or key_rate_limited) while Save Garage waits in GarlicSaves' queue. The seconds until the next try
+    key_timeout or key_rate_limited) while SaveForge waits in GarlicSaves' queue. The seconds until the next try
     (QUEUE_RETRY_WAITS by try, or until GarlicSaves' rate limit is over), with the page's waiting state set; Fail
     key_queue_cap once the next try would come after the queue-wait limit, counted from `held` (a time.monotonic())."""
     if code == 'key_rate_limited' and refused is not None:
@@ -5807,7 +5816,7 @@ def queue_retry(tries, held, code, refused, detail):
     waited = time.monotonic() - held
     if waited + wait > limit:
         log('Stopped waiting in GarlicSaves\' queue after %d min (the queue-wait setting)' % max(1, round(waited / 60)))
-        raise Fail('key_queue_cap', "%s; waited %d min in GarlicSaves' queue, the most Save Garage is set to wait"
+        raise Fail('key_queue_cap', "%s; waited %d min in GarlicSaves' queue, the most SaveForge is set to wait"
                    % (detail, max(1, round(limit / 60))))
     log('GarlicSaves is very busy: still waiting in its queue (%d min %d s so far), trying again in %d s'
         % (waited // 60, waited % 60, math.ceil(wait)))
@@ -5907,13 +5916,13 @@ def job_download(reuse=False):
     lib = sess / 'lib'
     lib.mkdir()
     keys = relay()
-    line_reserve('download')                   # the Save Garage line (off by default): a transfer turn first
+    line_reserve('download')                   # the SaveForge line (off by default): a transfer turn first
     opts = {'oracleHost': '127.0.0.1', 'oraclePort': keys.port, 'clientHost': c['host'], 'output': str(lib), 'interface': '',
             'hostId': c['hostId'], 'systemVersion': c['firmware'], 'hardware': 0, 'approvalPrefixPath': str(prefix_path()),
             'waitForSelection': True, 'reuseDownloads': reuse, 'titles': GTA_TITLES}
     tries = 0
     held = TURN.get('since') if TURN.get('p') is not None else None   # GitHub #253: when this download first waited in
-    while True:                                 # GarlicSaves' queue, or in the Save Garage line (the line's wait counts)
+    while True:                                 # GarlicSaves' queue, or in the SaveForge line (the line's wait counts)
         first = tries == 0
         tries += 1
         t0 = time.monotonic()
@@ -6554,7 +6563,7 @@ def remember_console(c):
 
 
 def saves_folder():
-    """Where the downloads are kept: DATA/consoles (on the Windows desktop app LOCALAPPDATA\\SaveGarage\\consoles), or
+    """Where the downloads are kept: DATA/consoles (on the Windows desktop app LOCALAPPDATA\\SaveForge\\consoles), or
     the data folder itself before the first download."""
     root = DATA / 'consoles'
     return root if root.is_dir() else DATA
@@ -6604,7 +6613,7 @@ def kept_folder(item):
     return found
 
 
-# A host app that shows folders its own way (Save Garage for Android and for iPhone share them): a function taking the path, set by the
+# A host app that shows folders its own way (SaveForge for Android and for iPhone share them): a function taking the path, set by the
 # host after import. None: the computer's file manager, below.
 SHELL_OPEN = None
 
@@ -7277,7 +7286,7 @@ def poll_digest(path):
 def snapshot_history(cached=False, wait=True):
     """The chosen PS5's downloads on this computer, {date: folder}: every one whose original is kept (kept_download),
     decrypted or not. cached (statespeed-161, for /api/state only): the list read up to SCAN_TTL seconds ago, unless
-    Save Garage changed a download since (scans_changed) or the sessions folder changed (scan_cached); wait as
+    SaveForge changed a download since (scans_changed) or the sessions folder changed (scan_cached); wait as
     scan_cached's. What a request acts on (open, delete, send) always reads the folder again."""
     if not STATE.get('console') or STATE.get('localEdit'):
         return {}
@@ -7314,7 +7323,7 @@ def history_entry(key):
 # and the page's own files (pagecheck), most of it under LOCK, so on a slow disk (an antivirus scanning, a OneDrive
 # folder, a hard drive, many downloads) the polls queued up behind each other. Now /api/state reuses what it read for
 # SCAN_TTL seconds, reads outside LOCK, and once that time is up answers with the last list while a thread reads the
-# folder again. A change Save Garage makes (a job ending, a POST that opens, deletes or sends) starts over at once
+# folder again. A change SaveForge makes (a job ending, a POST that opens, deletes or sends) starts over at once
 # (scans_changed); so does a change to the sessions folder itself (a download added or removed, folder_stamp).
 SCAN_TTL = 15.0
 SCANS = {'gen': 0, 'entries': {}, 'busy': set()}
@@ -7542,7 +7551,7 @@ def validate_recovery(data, template=None):
 
 def sweep_recoveries(sessions):
     """Take out the working copies (.recovery-*, about 230 MB each) that recoveries cut short left in a console's sessions
-    folder, when Save Garage was closed mid-job. Call it only while no other job runs: one job at a time uses one."""
+    folder, when SaveForge was closed mid-job. Call it only while no other job runs: one job at a time uses one."""
     for leftover in sessions.glob('.recovery-*'):
         if leftover.is_dir() and not leftover.is_symlink():
             try:
@@ -7778,7 +7787,7 @@ def transfer_path_note(line):
         return 'The PS5 got the older kind of answer: its data comes over IPv4.'
     # 1.61.0 (sendv4-161): Send over IPv4 on, and the PS5 asked over IPv6 (dt_source ipv4_switch_holds)
     if low.startswith(IPV4_SWITCH_IGNORED):
-        return ('Send over IPv4 is on, but this PS5 asked over IPv6, so Save Garage answered over IPv6 as it would with '
+        return ('Send over IPv4 is on, but this PS5 asked over IPv6, so SaveForge answered over IPv6 as it would with '
                 'the switch off (IPv4 answers are turned down by PS5s like this).')
     if low.startswith(IPV4_SWITCH_NO_IPV6):
         # "newer kind of answer" and "no global IPv6 address": the page's v6Need reads these (pairhints-161)
@@ -7861,7 +7870,7 @@ def registry_note(line):
 UPLOAD_RECEIPT_WAIT = 120
 # The stall watchdog (GitHub #189, 1.56.0): once the PS5 has started on the data connection (the transfer catalogue, the
 # Echo), the send-back stops with upload_stalled when nothing more comes from it for this long. #189 sat 297 minutes
-# after "echo done": the PS5 never asked for the save, and Save Garage waited. Before the first file it leaves room for a
+# after "echo done": the PS5 never asked for the save, and SaveForge waited. Before the first file it leaves room for a
 # player who reads the PS5's Start Transfer screen (the catalogue and the Echo come before it, the files after); while
 # files stream it allows for 14.40's slowest send-backs (#126: about 10 KB/s, a chunk line every 2 MiB).
 UPLOAD_STALL = 900
@@ -7908,7 +7917,7 @@ def receipts_short(files, total, missing):
     return '%d of %d files arrived; missing %s%s' % (files, total, ', '.join(names[:4]), more)
 
 
-# Linux (linuxsend-160, Discord 1.59.5: the PS5 found Save Garage for the download, never for the send-back, on two
+# Linux (linuxsend-160, Discord 1.59.5: the PS5 found SaveForge for the download, never for the send-back, on two
 # Linux PCs, while Windows sent back): dt_source's report on its search listener (dt_source.REPORT_TAG lines: the
 # addresses UDP 1006 listens on, the route toward the PS5, other sockets on that port, the firewall service, and
 # nothing from the PS5 after 30 s and 120 s) goes into the job's details, so the next report says whether the PS5's
@@ -7940,7 +7949,7 @@ def listener_note(line, console_ip=''):
 def idle_detail(minutes, seen):
     """upload_no_ps5's detail: how long nothing came from the PS5, and how far it had got (seen: None, 'search',
     'control' or 'data')."""
-    got = {'search': 'the PS5 searched for Save Garage but never connected',
+    got = {'search': 'the PS5 searched for SaveForge but never connected',
            'control': 'the PS5 connected, but never opened the data connection',
            'data': 'the PS5 opened the data connection, then stopped'}.get(seen, 'no PS5 connected')
     return 'nothing from the PS5 for %d min; %s' % (minutes, got)
@@ -7992,7 +8001,7 @@ def remember_ipv4(c, worked=False):
     try:
         save_config(sendIpv4=cur)
     except (Fail, OSError):
-        CFG['sendIpv4'] = cur                  # a config.json that can't be written: remembered until Save Garage closes
+        CFG['sendIpv4'] = cur                  # a config.json that can't be written: remembered until SaveForge closes
 
 
 def forget_ipv4(c):
@@ -8044,7 +8053,7 @@ def remember_ipv6_answer(c, link_local):
     try:
         save_config(ipv6Answer=cur)
     except (Fail, OSError):
-        CFG['ipv6Answer'] = cur                # a config.json that can't be written: remembered until Save Garage closes
+        CFG['ipv6Answer'] = cur                # a config.json that can't be written: remembered until SaveForge closes
 
 
 GLOBAL_IPV6 = ipaddress.ip_network('2000::/3')   # global unicast; fc00::/7 (fd...) is local-only (#291)
@@ -8331,7 +8340,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     an 8-hex user ID), as that account's saves, signed for it first (copy_to_user)."""
     c = STATE['console']; sess = Path(STATE['session']); lib = sess / 'lib'; up = sess / 'upload'; up.mkdir(exist_ok=True)
     keys = key_service_state()                  # 1.56.0: no send-back while the PS5 can't get its keys
-    # 1.60.0 (sendkeys-160): while Save Garage waits in GarlicSaves' queue, a reason waiting fixes is waited out right
+    # 1.60.0 (sendkeys-160): while SaveForge waits in GarlicSaves' queue, a reason waiting fixes is waited out right
     # before the PS5 step instead (key_gate_wait), so a player who already deleted the PS5 save isn't sent away
     if not keys['ready'] and not (G.holds() and keys['why'] in KEY_GATE_WAITS):
         raise Fail('key_service_busy', keys['why'] + (' %d s' % keys['seconds'] if keys['seconds'] else ''))
@@ -8367,7 +8376,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     env = {'DT_METADATA': str(up / 'generated-metadata.db'), 'DT_ASSETS': str(assets), 'DT_MANIFEST': str(up / 'generated-upload-manifest.json'),
            'DT_UPLOAD_KIND': 'save', 'DT_LOG': str(up / 'dt-source.log'), 'DT_PAIRING_PREFIX': str(prefix_path()), 'DT_EXPECTED_HOST_ID': c['hostId'],
            'DT_AUTO_POWER': '1', 'DT_PORT': str(DT_PORTS['command']), 'DT_DATA_PORT': str(DT_PORTS['data']),
-           'DT_DISCOVERY_PORT': str(DT_PORTS['discovery']), "DT_HOST_NAME": "Save Garage",
+           'DT_DISCOVERY_PORT': str(DT_PORTS['discovery']), "DT_HOST_NAME": "SaveForge",
            'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': str(relay().port), 'DT_SYSTEM_VERSION': c['firmware']}
     if sys.platform.startswith('linux'):    # linuxsend-160: the PS5 the search listener's report is about (no answer to it)
         env['DT_CONSOLE_HOST'] = c['host']
@@ -8386,7 +8395,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     auto_ipv4 = bool(remembered) and not ipv4 and not global_ipv6
     if auto_ipv4:
         ipv4 = True
-        log('Sending over IPv4 for this PS5: an earlier send over IPv6 got no data connection from it, so Save Garage '
+        log('Sending over IPv4 for this PS5: an earlier send over IPv6 got no data connection from it, so SaveForge '
             'remembers IPv4 for it. Turn off Send over IPv4 on the Send back step to try IPv6 again.')
     elif ipv4:                  # IPv4 send-back (issue #48): the answer 1.30.0 gave, the data comes over IPv4
         # 1.61.0 (sendv4-161): only for a PS5 that asks for the older answer, or one this computer has no IPv6 address
@@ -8407,7 +8416,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         log('Send over global IPv6 is on (Experimental): the PS5 is pointed at this computer’s global IPv6 address for the save data.')
     elif global_ipv6:           # asked for, but this computer has no global IPv6 there: use the normal (link-local) answer
         log('Send over global IPv6 is on, but this computer has no main (global) IPv6 address on the network adapter it '
-            'uses for the PS5 (%s), so it would point the PS5 at an address it can’t reach. Save Garage is using its '
+            'uses for the PS5 (%s), so it would point the PS5 at an address it can’t reach. SaveForge is using its '
             'normal answer instead. For global IPv6 to work, the router or a phone hotspot has to give this computer a '
             'global IPv6 address on that network.' % (net.get('adapter') if net else 'unknown adapter'))
         if DT_ADVERTISE:        # a pinned data address still applies for a helper or relay in front of this device
@@ -8423,7 +8432,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             'adapter it uses for the PS5 (%s). PS5s like this have turned the older IPv4 answer down too (NW-102265-6). '
             'What is known to work: IPv6 turned on in the router, or a phone hotspot that gives IPv6.' % before['adapter'])
     key_gate_wait()                            # 1.60.0: GarlicSaves able to give the keys at once, before the PS5 step
-    line_reserve('upload')                     # the Save Garage line (off by default): a transfer turn first
+    line_reserve('upload')                     # the SaveForge line (off by default): a transfer turn first
     t0 = time.monotonic()
     slotreuse.invalidate_group(console_dir() / 'sessions')
     end_leftover_send_tools()                  # portleft-160: an earlier send's own tool still holding the PS5's ports
@@ -8586,7 +8595,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             # file (#244), so the card says whether the save files had gone across first.
             sent = files or (refusal.get('files') if isinstance(refusal.get('files'), int) else 0)
             log('The PS5 asked for its console settings (%s on the %s connection): Console Settings is ticked in Data '
-                'Transfer. Save Garage never sends console settings, so it sent none and ended the transfer%s.'
+                'Transfer. SaveForge never sends console settings, so it sent none and ended the transfer%s.'
                 % (refusal.get('cmd') or '0xb4', refusal.get('channel') or 'data',
                    ' after %d of %d save files had gone across' % (min(sent, total), total) if sent else
                    ', before any save file'))
@@ -8604,8 +8613,8 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                 fell_back = True
                 remember_ipv4(c)
                 log('No data connection came %d s after the PS5 was told to fetch the save over IPv6 (this computer\'s '
-                    '%s address). Save Garage ended that try and switched this send to IPv4, and remembers IPv4 for '
-                    'this PS5. If the PS5 shows an error, pick Save Garage on it again.' % (secs, where))
+                    '%s address). SaveForge ended that try and switched this send to IPv4, and remembers IPv4 for '
+                    'this PS5. If the PS5 shows an error, pick SaveForge on it again.' % (secs, where))
                 if no_global_known:     # #286: the IPv4 answer is still tried, but the card says what is known to work
                     no_global_card()
                 else:
@@ -8654,7 +8663,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             continue
         if not searched and SEARCH_LINE.match(low):     # the first search only: the PS5 looks every few seconds
             searched = True
-            log('The PS5 searched for Save Garage.')
+            log('The PS5 searched for SaveForge.')
         if 'srch' in low or not line:
             continue
         note = listener_note(line, c['host'])
@@ -8787,7 +8796,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                         else:
                             log('Replace without deleting: the PS5 downloaded the catalogue and stopped without requesting save files (0 of %d).' % total)
                     elif not unsupported and (catalogue_sent or stat_seen):
-                        # the PS5 read what Save Garage offers and stopped without asking for a file: the PS5's "no data
+                        # the PS5 read what SaveForge offers and stopped without asking for a file: the PS5's "no data
                         # to transfer" (CE-120064-3, exho.service, 1.50.0), which a GTA VI save still on it causes
                         hint_code = 'upload_save_on_ps5'
                         log('The PS5 read the save list%s and stopped before asking for any file (0 of %d): a GTA VI save '
@@ -8803,10 +8812,10 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             if bind_busy or not DT_PROMPT.sub('', low).startswith(SESSION_ENDS):
                 raise port_in_use_fail(line, bind_busy)
             # portleft-160 (Discord, Windows, 1.59.5): "[data] connection ended: OSError: [WinError 10048]" is one
-            # connection of the PS5 that ended, not a listener: the tool's own connection to Save Garage's key relay on
+            # connection of the PS5 that ended, not a listener: the tool's own connection to SaveForge's key relay on
             # this computer was refused a local port. The send-back goes on: the PS5 can try that connection again.
             log('One connection of the PS5 ended because this computer refused the send tool a local connection to '
-                'Save Garage\'s key relay (%s). The listeners are fine; the PS5 can try again.' % line.strip()[-120:])
+                'SaveForge\'s key relay (%s). The listeners are fine; the PS5 can try again.' % line.strip()[-120:])
         elif 'traceback' in low or 'error' in low:
             log(line)
         if closed and finished and files == total:
@@ -8814,7 +8823,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     if auto_ipv4 and v4_answered and not data_seen and not (remembered or {}).get('worked') and not CANCEL.is_set():
         # the remembered IPv4 answer never worked for this PS5, and didn't now: the next send tries IPv6 again
         forget_ipv4(c)
-        log('The PS5 opened no data connection over IPv4 either, so Save Garage no longer remembers IPv4 for it. '
+        log('The PS5 opened no data connection over IPv4 either, so SaveForge no longer remembers IPv4 for it. '
             'The next send tries IPv6 again.')
     if CANCEL.is_set() and files != total:
         raise Fail('cancelled', 'send-back cancelled (%d of %d files)' % (files, total))
@@ -8909,7 +8918,7 @@ def xbox_cloud():
 
 def xbox_sync():
     """In the Xbox cloud editor: the edits just saved (or undone) written into the download's editable files at once
-    (Controller.sync), so they survive closing or restarting Save Garage before Send to Xbox. Until 1.53.0 they only got
+    (Controller.sync), so they survive closing or restarting SaveForge before Send to Xbox. Until 1.53.0 they only got
     there on Send, and a restart in between left nothing to send (xbox_no_changes, Discord, 6 Dec 2026). A failure here
     leaves the edits in the editor as before: Send to Xbox writes them again and says what is wrong."""
     if not STATE.get('xboxCloudSession'):
@@ -9038,7 +9047,7 @@ def public_state(polling=False):
         job['stageElapsed'] = int(max(0, now - since)) if running and since else None
         job.pop('timings', None)
         job['queue'] = job_queue(job)                           # GitHub #253: waiting in GarlicSaves' queue
-        job['line'] = line_view(job)                            # the Save Garage line, while this job waits in it
+        job['line'] = line_view(job)                            # the SaveForge line, while this job waits in it
         job.pop('startedMono', None); job.pop('queueWait', None); job.pop('activeMono', None)
         gate = job.get('keyGate')                               # 1.60.0: waiting before the PS5 step (key_gate_wait)
         if isinstance(gate, dict):
@@ -9118,10 +9127,10 @@ QUEUE_STAGES = ('connecting', 'key_queue_wait', 'pair_waiting_console', 'pair_re
 
 def job_queue(job):
     """state.job.queue: {'waited' (seconds since this job first waited in GarlicSaves' queue), 'status' ('queued',
-    'running', 'limited' (GarlicSaves' rate limit), 'held' (Save Garage's own pause) or 'retry' (between tries)),
+    'running', 'limited' (GarlicSaves' rate limit), 'held' (SaveForge's own pause) or 'retry' (between tries)),
     'position', 'eta' (when GarlicSaves gives them), 'retryIn' (seconds to the next try), 'tries', 'limit' (the
     queue-wait setting in minutes, None: no limit)}, or None. job: the copy public_state sends, before the times it
-    keeps for this are taken out. Only while Save Garage waits in the queue (the setting is on)."""
+    keeps for this are taken out. Only while SaveForge waits in the queue (the setting is on)."""
     if job.get('status') != 'running' or job.get('kind') not in QUEUE_KINDS or job.get('stage') not in QUEUE_STAGES:
         return None
     if not G.holds():
@@ -9143,7 +9152,7 @@ def job_queue(job):
 
 
 def line_view(job):
-    """state.job.line: where this job stands in the Save Garage line (saveline.Line.public, plus 'canSkip' and the
+    """state.job.line: where this job stands in the SaveForge line (saveline.Line.public, plus 'canSkip' and the
     job's kind), or None when it isn't waiting there."""
     if job.get('status') != 'running':
         return None
@@ -9168,12 +9177,12 @@ def update_state():
 # ---------------- Xbox-format saves: EXPERIMENTAL, not tested on an Xbox yet (docs/API.md, "Xbox saves") ----------------
 # engine/xboxsave.py reads and writes the game's own save container. The /api/xbox/ endpoints answer this computer only,
 # send nothing anywhere (the one download, the key file, happens only when the user asks for it), and keep their files
-# in the data folder's xbox/ folder. Save Garage has no key values of its own: the user gives them (xbox_install_keys).
+# in the data folder's xbox/ folder. SaveForge has no key values of its own: the user gives them (xbox_install_keys).
 import xboxsave
 
 XBOX_KEEP = 20                                  # imports kept in the data folder; the oldest go first
 XBOX_ID_RE = re.compile(r'[0-9a-f]{24}')
-XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by Save Garage {version}.
+XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by SaveForge {version}.
 
 EXPERIMENTAL: NOT TESTED ON AN XBOX. Keep a copy of anything you replace with it.
 
@@ -9240,7 +9249,7 @@ XBOX_KEYS_BACKOFF = 1.5                 # seconds before a retry, times the atte
 
 def xbox_fetch_keys():
     """Only when the user asks on the page: download the published file once (HTTPS, at most 256 KiB, through the proxy
-    Save Garage uses, with Save Garage's own User-Agent so GitHub does not turn curl away, GitHub #190/#209) and keep
+    SaveForge uses, with SaveForge's own User-Agent so GitHub does not turn curl away, GitHub #190/#209) and keep
     its values when it is exactly that file. A transient network failure is retried a couple of times; the exact curl
     error is surfaced in the detail so a real block can be diagnosed (Show details). Nothing about the user or the saves
     goes out, and the manual 'Load the file myself' path stays."""
@@ -9312,7 +9321,7 @@ def xbox_export_import(iid, jsav=None):
 
 def xbox_export_slot(slot_file):
     """A slot of the PS5 download as an Xbox "Save Game Data" blob: as the game wrote it (its container from chives.dat,
-    converted 1 to 1 and checked against the decrypted copy), or, once Save Garage edited it, the edited JSAV packed
+    converted 1 to 1 and checked against the decrypted copy), or, once SaveForge edited it, the edited JSAV packed
     into a new container that keeps the slot's header."""
     slot = slot_by_file(slot_file) if STATE['session'] else None
     if not slot:
@@ -9355,7 +9364,7 @@ PLATFORM_MODES = {'xbox': ('blobs',), 'victory': ('profile', 'alone', 'folder'),
 PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash', 'pcport': 'PC port',
                   'vodka': 'VODKA'}
 PLATFORM_README = {
-    'victory': '''GTA VI story save for VIctory, made by Save Garage {version}: {what}.
+    'victory': '''GTA VI story save for VIctory, made by SaveForge {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your saves before an import.
 
@@ -9367,11 +9376,11 @@ EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your save
 4. Open Load Game and load this save ({what}) before you play. The game rewrites its Autosave as you play, and
    loading another save brings back that save's look. Once it is loaded, save to a manual slot.
 
-Save Garage dates an edited save with the time you made it, so it is the newest save the game lists.
+SaveForge dates an edited save with the time you made it, so it is the newest save the game lists.
 
 {keeps}
 ''',
-    'victory-folder': '''GTA VI story save, made by Save Garage {version}: {what}.
+    'victory-folder': '''GTA VI story save, made by SaveForge {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON VICTORY OR WHIPLASH YET. Keep a copy of your saves folder first.
 
@@ -9379,7 +9388,7 @@ The zip holds one slot's folder, {folder}, with a newer version (v{n}) than the
 one you have. With the game closed, copy the 7952987A folder in this zip into the game's data folder (the one that holds
 7952987A), and let it merge with the folders there or replace that slot's folder. The game reads the newest version.
 ''',
-    'whiplash': '''GTA VI story save for Whiplash, made by Save Garage {version}: {what}.
+    'whiplash': '''GTA VI story save for Whiplash, made by SaveForge {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON WHIPLASH YET.
 
@@ -9391,7 +9400,7 @@ This is your backup of the game's 7952987A folder with that one save changed: {k
 
 A build with VIctory's F1 > IMPORT SAVE can import this zip instead: put it in the Saves folder beside the game.
 ''',
-    'xbox': '''GTA VI story save in the Xbox Series format, made by Save Garage {version}: {what}.
+    'xbox': '''GTA VI story save in the Xbox Series format, made by SaveForge {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON AN XBOX.
 
@@ -9401,7 +9410,7 @@ EXPERIMENTAL: NOT TESTED ON AN XBOX.
 On an Xbox the game keeps these two blobs in a connected-storage container named {slot}. There is no known way yet to
 copy a save to or from a retail Xbox Series console, so this is for tools that can, now or later.
 ''',
-    'pcport': '''GTA VI story save for a PC port of the Xbox build, made by Save Garage {version}: {what}.
+    'pcport': '''GTA VI story save for a PC port of the Xbox build, made by SaveForge {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON A REAL PORT YET. Keep a copy of your 7952987A folder before you replace it.
 
@@ -9412,9 +9421,9 @@ This is your 7952987A folder with that one save changed: {keeps}
 3. Put the 7952987A folder from this zip in its place.
 4. Start the game and load the save. To go back, delete the new folder and give the old one its name again.
 
-Save Garage dates an edited save with the time you made it, so it is the newest save the game lists.
+SaveForge dates an edited save with the time you made it, so it is the newest save the game lists.
 ''',
-    'pcport-folder': '''GTA VI story save for a PC port of the Xbox build, made by Save Garage {version}: {what}.
+    'pcport-folder': '''GTA VI story save for a PC port of the Xbox build, made by SaveForge {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON A REAL PORT YET. Keep a copy of your saves folder first.
 
@@ -9659,24 +9668,24 @@ def platform_export(body):
             readme = PLATFORM_README['pcport-folder' if target == 'pcport' else 'victory-folder'].format(
                 version=VERSION, what=what, folder=folder, n=platforms.folder_version(profile, dest))
             data, summary = platforms.slot_folder_zip(asav, dest, jsav, keys, profile, readme)
-            name = 'Save Garage - %s folder.zip' % dest
+            name = 'SaveForge - %s folder.zip' % dest
         elif target == 'pcport':
             readme = PLATFORM_README['pcport'].format(version=VERSION, what=what,
                                                       keeps='every other save, your profile and storage stay as they were in it.')
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
-            name = 'Save Garage - %s PC port.zip' % dest
+            name = 'SaveForge - %s PC port.zip' % dest
         elif target == 'victory':
-            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Save Garage.'
+            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave SaveForge.'
                      if mode == 'profile' else
                      'It holds only this save: VIctory replaces all your saves with it, and makes a new profile.')
             readme = PLATFORM_README['victory'].format(version=VERSION, what=what, keeps=keeps)
             data, summary = platforms.victory_import(asav, dest, jsav, keys, profile if mode == 'profile' else None, readme)
-            name = 'Save Garage - %s for VIctory.zip' % dest
+            name = 'SaveForge - %s for VIctory.zip' % dest
         else:
             readme = PLATFORM_README['whiplash'].format(version=VERSION, what=what,
                                                          keeps='every other save, your profile and storage stay as they were in it.')
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
-            name = 'Save Garage - %s for Whiplash.zip' % dest
+            name = 'SaveForge - %s for Whiplash.zip' % dest
         summary.update(title=h.title, header='container' if container is not None else 'template' if template is not None else 'made',
                        unchanged=unchanged and dest == src['slot'], time=h.time, dated=fresh)
     root = platform_dir() / 'exports'
@@ -9703,7 +9712,7 @@ def platform_download(eid):
 # ---------------- VODKA saves on this computer: EXPERIMENTAL, Windows and Linux (engine/vodka.py; docs/API.md) ----------
 # 1.61.0 (vodka-161, the owner, players on Discord asking for modded saves on "vodka/pc"): VODKA runs the Xbox Series
 # build on a PC and keeps its saves as plain files in VIctory's XGameSave layout, the Xbox blobs as the game wrote them
-# (docs/API.md, "VODKA saves"). Save Garage finds that folder, lists its story saves, opens one in the editor as a
+# (docs/API.md, "VODKA saves"). SaveForge finds that folder, lists its story saves, opens one in the editor as a
 # file on this computer (source 'vodka', with its container, so it can also go to an Xbox or a PS5 through the
 # existing export), and writes an edited save (or one from a PS5 or Xbox) back into a slot as a new version, the way
 # VODKA commits one, after copying the version it replaces into the data folder's vodka/backups/. It writes only while
@@ -9797,7 +9806,7 @@ def vodka_open(body):
         raise vodka.unreadable(e, root, rel, slot, vodka_dir() / 'backups') from e
     except (xboxsave.XboxSaveError, OSError) as e:
         # vodkawrite-162: a save of VODKA's that doesn't read says what is wrong with it, its version folder and the copy
-        # Save Garage kept (vodka_unreadable), never only a code such as bad_slot
+        # SaveForge kept (vodka_unreadable), never only a code such as bad_slot
         raise vodka.unreadable(e, root, rel, slot, vodka_dir() / 'backups') from e
     got = {'platform': 'vodka', 'platforms': ['vodka'], 'kind': 'vodka', 'slot': slot, 'name': xboxsave.name_for(slot),
            'title': h.title, 'container': asav}
@@ -10141,14 +10150,16 @@ def content_disposition(name):
 def same_origin(origin, port=None):
     """Whether a request's Origin is this server's own page: http://<an OK_HOSTS name>:<port, this server's> (the port may
     be left out only for 80). secapp-160: until 1.60.0 any port was taken, so a page of another program's local web server could
-    make requests here as if it were Save Garage's page."""
+    make requests here as if it were SaveForge's page."""
     port = PORT if port is None else port
+    if PUBLIC_HOST and origin == 'https://' + PUBLIC_HOST:   # SaveForge: the page as the tunnel serves it
+        return True
     m = re.fullmatch(r'http://(%s)(?::(\d{1,5}))?' % '|'.join(re.escape(h) for h in OK_HOSTS), origin or '')
     return bool(m) and int(m.group(2) or 80) == port
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "SaveGarage"
+    server_version = "SaveForge"
 
     def log_message(self, *a):
         pass
@@ -10344,10 +10355,10 @@ class H(BaseHTTPRequestHandler):
             return PORT
 
     def _has_token(self):
-        """With SAVEGARAGE_TOKEN set: whether the request carries it, as the X-SaveGarage-Token header or the cookie."""
+        """With SAVEGARAGE_TOKEN set: whether the request carries it, as the X-SaveForge-Token header or the cookie."""
         if not TOKEN:
             return True
-        got = self.headers.get('X-SaveGarage-Token')
+        got = self.headers.get('X-SaveForge-Token')
         if got is None:
             for part in (self.headers.get('Cookie') or '').split(';'):
                 name, _, value = part.strip().partition('=')
@@ -10363,7 +10374,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {'error': 'forbidden'})
         self.send_response(303)
         self.send_header('Location', '/')
-        self.send_header('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, TOKEN))
+        public = PUBLIC_HOST and (self.headers.get('Host') or '').strip().lower() == PUBLIC_HOST
+        self.send_header('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict%s' % (COOKIE, TOKEN, '; Secure' if public else ''))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', '0')
         self.end_headers()
@@ -10611,9 +10623,15 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_names(lang if re.fullmatch(r'[a-zA-Z]{2}(?:-[A-Za-z]{2})?', lang) else 'en'))
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': self._why(e)})
-        if path == '/api/models3d':                    # 3D: where the Save Garage 3D models are, under the grant (1.57.0)
+        if path == '/api/models3d':                    # 3D: where the SaveForge 3D models are, under the grant (1.57.0)
             grant = ASSET_GRANTS.get(force=parse_qs(url.query).get('renew') == ['1']) if models3d.needs_grant(CFG) else None
-            out = models3d.index(CFG, grant)
+            host = (self.headers.get('Host') or '').strip().lower()
+            local = None
+            if assetcache.enabled(CFG) and PUBLIC_HOST and host == PUBLIC_HOST:
+                local = 'https://%s/assets3d-local/' % host                     # through the tunnel, over HTTPS
+            elif assetcache.enabled(CFG) and host.split(':')[0] in OK_HOSTS and host.endswith(':%d' % PORT):
+                local = 'http://%s/assets3d-local/' % host
+            out = models3d.index(CFG, grant, local)
             if MAP_ART_DIR:                            # dev only: the map art served from this computer (see MAP_ART_DIR)
                 out = dict(out, mapArt='/mapart/')
             return self._send(200, out)
@@ -10812,6 +10830,11 @@ class H(BaseHTTPRequestHandler):
             if MAP_ART_DIR not in f.parents or not f.is_file() or f.suffix.lower() not in MAP_ART_TYPES:
                 return self._send(404, {'error': 'not_found'})
             return self._send(200, raw=f.read_bytes(), ctype=MAP_ART_TYPES[f.suffix.lower()], headers={'X-Content-Type-Options': 'nosniff'})
+        if path.startswith(assetcache.PREFIX):          # SaveForge: the 3D models, kept on this computer (assetcache.py)
+            got = assetcache.get(DATA / 'assets3d-cache', unquote(path[len(assetcache.PREFIX):])) if assetcache.enabled(CFG) else None
+            if not got:
+                return self._send(404, {'error': 'not_found'})
+            return self._send(200, raw=got[0], ctype=got[1], headers={'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400'})
         base, rel = UI, path.lstrip('/')
         f = (base / (rel or 'index.html')).resolve()
         if base.resolve() not in f.parents or not f.is_file():
@@ -11110,12 +11133,12 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, set_queue_wait(body))
             if path == '/api/reachout/settings':       # GitHub #333, Windows: {"on": true | false} (off by default)
                 return self._send(200, set_reach_out(body))
-            if path == '/api/line/settings':           # the Save Garage line: {"on": true | false} (off by default)
+            if path == '/api/line/settings':           # the SaveForge line: {"on": true | false} (off by default)
                 return self._send(200, set_line(body))
             if path == '/api/line/skip':               # "Don't wait": leave the line, something else does the job
                 LINE.skip.set()
                 return self._send(200, {'ok': True})
-            if path == '/api/backup/settings':         # {"on": false} keeps Save Garage's backup service from stepping in
+            if path == '/api/backup/settings':         # {"on": false} keeps SaveForge's backup service from stepping in
                 on = body.get('on')
                 if not isinstance(on, bool):
                     raise ValueError('on must be true or false')
@@ -11512,7 +11535,7 @@ def already_running():
     import urllib.request
     try:
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        req = urllib.request.Request('http://127.0.0.1:%d/api/state' % PORT, headers={'X-SaveGarage-Token': TOKEN} if TOKEN else {})
+        req = urllib.request.Request('http://127.0.0.1:%d/api/state' % PORT, headers={'X-SaveForge-Token': TOKEN} if TOKEN else {})
         with op.open(req, timeout=2) as r:
             return 'titles' in json.loads(r.read().decode('utf-8'))
     except Exception:
@@ -11547,7 +11570,7 @@ def open_browser(url):
     """Open the page in the default browser. On Linux the packaged app (PyInstaller) runs with LD_LIBRARY_PATH pointing
     at its own bundled libraries, and the desktop's opener (xdg-open, kde-open) inherited it and loaded the bundled
     libssl instead of the system's, so the browser never opened (Discord, gumpton, Steam Deck, 1.51.0: "kde-open:
-    .../SaveGarage/_internal/libssl.so.3: version `OPENSSL_3.2.0' not found"). The opener gets the library path the
+    .../SaveForge/_internal/libssl.so.3: version `OPENSSL_3.2.0' not found"). The opener gets the library path the
     app was started with (PyInstaller keeps it in LD_LIBRARY_PATH_ORIG), or none."""
     import webbrowser
     owner = privports.sudo_owner() if MAC else None
@@ -11582,7 +11605,7 @@ BROWSER_ENV = threading.Lock()
 def say_log(msg):
     """One line in the app's log (its console output)."""
     try:
-        print('Save Garage: ' + scrub(msg), flush=True)
+        print('SaveForge: ' + scrub(msg), flush=True)
     except Exception:
         pass
 
@@ -11605,7 +11628,7 @@ def main():
                 signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
     private_data_folder()                       # saves, backups and pairings: this user's only (secapp-160)
     load_signin()                               # and a config.json holding a sign-in that others could read is made private
-    settle_all_swaps()                          # saves whose edits were being saved when Save Garage was closed (1.57.0)
+    settle_all_swaps()                          # saves whose edits were being saved when SaveForge was closed (1.57.0)
     keep_limits()                               # GarlicSaves' rate limit and pauses from before a restart (1.56.0)
     srv = ThreadingHTTPServer((BIND, PORT), H)
     SRV['s'] = srv
@@ -11614,7 +11637,7 @@ def main():
         faulthandler.cancel_dump_traceback_later()
     except Exception:
         pass
-    print('Save Garage running: ' + url, flush=True)
+    print('SaveForge running: ' + url, flush=True)
     pagecheck.problems(UI, fresh=True, say=say_log)     # the page's own files missing: said in the log at once
     if DEV_KEY:
         print('Using the worker key in %s (development and tests only).' % garlic.DEV_KEY_ENV, flush=True)
@@ -11634,7 +11657,7 @@ def main():
         kill_proc()
         cleanup_session_pairings()
         awake_off()
-        print('Save Garage is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
+        print('SaveForge is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
         updater.restart_process(chosen=UPDATER.chosen)
 
 

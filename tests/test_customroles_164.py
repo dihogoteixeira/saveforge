@@ -1,9 +1,9 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """1.64.0, crsupport-164: Custom Roles beside Support and VIP. The Support dialog (panel) and the Done screen's support
-card show an "Or get a custom role" block under the VIP block: what a custom role on the Save Garage Discord is (your
+card show an "Or get a custom role" block under the VIP block: what a custom role on the SaveForge Discord is (your
 own name and colour, cosmetic only with no extra permissions), its price, that it doesn't speed up decryption or change
 any queue, and a Get a custom role link to savegarage.dev/custom-roles that opens in the browser like the tips and VIP.
-The Help answer "How can I support Save Garage?" says so in one line. The VIP and tip options are unchanged, and the
+The Help answer "How can I support SaveForge?" says so in one line. The VIP and tip options are unchanged, and the
 once-per-version question after a send-back does not show the new block. Every new text is in all 15 languages.
 
 Runs the page's own supportBody and supportCard in Node."""
@@ -25,11 +25,11 @@ NODE = shutil.which('node')
 
 ROLES_URL = 'https://savegarage.dev/custom-roles'
 LABEL = 'Or get a custom role'
-WHAT = 'A custom role on the Save Garage Discord: your own name and colour, cosmetic only with no extra permissions. £10, paid once.'
-NO_SPEED = 'It’s a way to support Save Garage: it doesn’t speed up decryption or change any queue.'
+WHAT = 'A custom role on the SaveForge Discord: your own name and colour, cosmetic only with no extra permissions. £10, paid once.'
+NO_SPEED = 'It’s a way to support SaveForge: it doesn’t speed up decryption or change any queue.'
 BUTTON = 'Get a custom role'
-HELP_LINE = ('Or get a custom role on the Save Garage Discord, £10 paid once, with Get a custom role below: your own name '
-             'and colour, cosmetic only with no extra permissions. It’s a way to support Save Garage: it doesn’t speed up '
+HELP_LINE = ('Or get a custom role on the SaveForge Discord, £10 paid once, with Get a custom role below: your own name '
+             'and colour, cosmetic only with no extra permissions. It’s a way to support SaveForge: it doesn’t speed up '
              'decryption or change any queue.')
 NEW_TEXTS = (LABEL, WHAT, BUTTON, HELP_LINE)
 OUT = 'target="_blank" rel="noopener noreferrer"'
@@ -101,7 +101,7 @@ class Rendered(unittest.TestCase):
 
 class Source(unittest.TestCase):
     def test_help_answer_mentions_custom_roles_in_one_line(self):
-        help_tips = cut(APP, "      ['tips', 'How can I support Save Garage?',", ']]]];')
+        help_tips = cut(APP, "      ['tips', 'How can I support SaveForge?',", ']]]];')
         self.assertEqual(help_tips.count(HELP_LINE), 1)
         self.assertIn(f'href="{ROLES_URL}" target="_blank" rel="noopener noreferrer" data-act="roles"', help_tips)
         self.assertIn(f'{BUTTON}</a>', help_tips)
@@ -134,8 +134,8 @@ class Translations(unittest.TestCase):
                     self.assertTrue(v and v.strip())
                     self.assertNotEqual(v, k)                                             # translated, not English
                     self.assertEqual('£10' in v, '£10' in k)                              # the price as it is
-                    if 'Save Garage' in k:
-                        self.assertIn('Save Garage', v)
+                    if 'SaveForge' in k:
+                        self.assertIn('SaveForge', v)
                     if 'Discord' in k:
                         self.assertIn('Discord', v)
                     self.assertNotIn('—', v)

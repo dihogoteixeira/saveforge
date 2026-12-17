@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Fix Lucia's look after a story hairstyle (Save Garage feature module; tested on a PS5, see RISK): the Tools &
+"""Fix Lucia's look after a story hairstyle (SaveForge feature module; tested on a PS5, see RISK): the Tools &
 hair repair for piercings that show on her after a hair change (Discord, 1.50.0: "I changed my hair and it glitched and
 caused me to have facial piercings. I took them all off but there's one floating on my head"; Patch: "a random piercing
 in her hair").
@@ -78,13 +78,13 @@ SHOP PIERCINGS (1.57.0, vitherenegade on Discord, 9 Dec 2026, 1.56.0 on PS5 14.4
     it counts as a look, so nothing in it is taken out and it shields the same piercings in her other looks;
   * PreferredActiveOutfitSlot (different from ActiveOutfitSlot in 7 of the 178 saves) isn't read;
   * ScriptAppearanceDirector (20c37cf5), whose AppearanceDirectorSlotSaveData keeps kits per character slot: an owned
-    ear piercing (02d135cb) of hers sits in slot 1 in 2 saves (one playthrough). Nothing in Save Garage reads or
+    ear piercing (02d135cb) of hers sits in slot 1 in 2 saves (one playthrough). Nothing in SaveForge reads or
     writes that section; whether the game puts those kits back on at a load isn't known.
   Nothing else holds a piercing of hers in those saves: not the entry's $0xcabbe057 (worn hats and glasses), not
   RPGData, not another section.
 
 PIERCINGS THAT COME BACK UNDER ANOTHER CHARACTER'S FACE (1.62.0, piercebuy; GitHub #400, XAgarthaX, PS5, 1.61.0)
-  With the Vicki or Mandy look written on Lucia by Save Garage, a piercing she then bought in the game and took off
+  With the Vicki or Mandy look written on Lucia by SaveForge, a piercing she then bought in the game and took off
   again in the game's studio was back after every save and reload; with her own look it stayed off, and "Remove Lucia's
   hair, make-up and tattoos" cleared it. 1.61.0 and 1.61.1 take her piercings out of the look records when a look is
   written (charlooks.py THE PLAYER'S SHOP PIERCINGS), so only a piercing bought afterwards does this.
@@ -122,7 +122,7 @@ WHAT IT CHANGES ({'lucia': {'repair': true}}, through storyhair.apply, before an
     no hair and no head): a piercing kit she has no wardrobe row for (so the game's wardrobe can't take it off), that is
     not marked worn and is not one the game's own outfits give her (STORY_PIERCINGS, or a piercing of a bundled outfit)
     is taken out ('removed', where 'outfit'). A piercing she owns stays in every outfit: she can take it off in the game;
-  * a story hairstyle kit (storyhair.STYLES, which only Save Garage writes) at a StateName other than BASE, which 1.51.0's
+  * a story hairstyle kit (storyhair.STYLES, which only SaveForge writes) at a StateName other than BASE, which 1.51.0's
     "keep the state" swap can leave, is put back to BASE ('base').
   Everything else stays byte for byte: the kit is cut out with its comma, a state's 8 digits replaced. The section is
   read back and must equal the old one with exactly those changes, other sections must be unchanged, and a new plan on

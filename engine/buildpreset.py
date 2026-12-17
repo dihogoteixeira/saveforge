@@ -5,7 +5,7 @@ EXPERIMENTAL, NOT TESTED ON A PS5: the parts and the paint finish are the Mod sh
 FINISH), which are experimental one car at a time, and a bulk write of them has never been loaded on a PS5.
 
 WHAT A PRESET IS
-  One parked car's paint finish and Mod shop parts, under a name, kept in Save Garage's own data folder
+  One parked car's paint finish and Mod shop parts, under a name, kept in SaveForge's own data folder
   (<DATA>/buildpresets.json, Store below), never in a save:
     {"id": "bp-<12 hex>", "name": text (1 to 40), "at": seconds, "model": 8 hex (the car it was taken from),
      "label": that model's name, "finish": 8 hex or null (a garagepaint Paint Type item),
@@ -418,7 +418,7 @@ def apply(b, preset, keys, kinds=None):
 # ------------------------------------------------------------------ where presets are kept
 
 class Store:
-    """The presets of this computer: one JSON file in Save Garage's data folder ({"format", "version", "presets":
+    """The presets of this computer: one JSON file in SaveForge's data folder ({"format", "version", "presets":
     [newest first]}), at most MAX_PRESETS. A preset that doesn't pass check() (a hand-edited file) is left out when
     read; a file that can't be read is an empty list, never an error, and is only replaced by a put or a drop."""
 

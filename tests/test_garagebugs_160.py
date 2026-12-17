@@ -326,7 +326,7 @@ class Page(unittest.TestCase):
             'Turn on Experimental at the top of the Garage tab to change this car’s parts.',
             'An edition car comes as the game delivers it, so its parts can’t be changed here.',
             'A Standout Vehicle comes with its own parts, so they can’t be changed here.',
-            'The new car can be upgraded, and changed in the Car Editor Studio, once it is in your save. Save edits first: Save Garage writes those changes into the car’s record, which the new car only gets when it is saved.',
+            'The new car can be upgraded, and changed in the Car Editor Studio, once it is in your save. Save edits first: SaveForge writes those changes into the car’s record, which the new car only gets when it is saved.',
             'On', 'Off')]
         for k in keys:
             self.assertIn(k, APP)

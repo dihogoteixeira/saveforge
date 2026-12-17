@@ -284,7 +284,7 @@ def build(b, parts, places=None, app_version=None, now=None):
     overall = ov.get('stored') if ov.get('stored') is not None else ov.get('computed')
     t = time.gmtime(time.time() if now is None else now)
     return {'format': FORMAT, 'version': VERSION, 'game': GAME, 'mode': MODE,
-            'app': {'name': 'Save Garage', 'version': app_version},
+            'app': {'name': 'SaveForge', 'version': app_version},
             'exportedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', t),
             'overall': None if overall is None else {'name': '100% COMPLETION', 'percent': round(overall, 2)},
             'checklist': checklist,

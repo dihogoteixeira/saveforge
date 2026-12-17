@@ -1,9 +1,9 @@
 """EXPERIMENTAL first-zone render-cache redraw (1.64.0, vickiredraw2-164; Discord thread 1581871338828603516, dari.anis
 and "a lot of us", GitHub #400/#424). The game reads a look's hair colour and body shape from the FIRST render-cache
-zone (entries 0..11), which Save Garage's normal write never touches, so a fresh Vicki apply leaves the hair-colour
+zone (entries 0..11), which SaveForge's normal write never touches, so a fresh Vicki apply leaves the hair-colour
 entry 103632d5 past the first zone and the game can draw black hair (todo_164/vickifix.md, vicki-dari.md). The owner
 approved a SAFE, holes-only experiment, OFF by default: for a confirmed look (Vicki) the engine may copy the look's own
-hair-colour and body/shape cache entries - the exact bytes the confirmed game-drawn save SARC0007 holds and Save Garage
+hair-colour and body/shape cache entries - the exact bytes the confirmed game-drawn save SARC0007 holds and SaveForge
 already produces - into the EMPTY (hole) slots of the FIRST zone ONLY.
 
 This pins every HARD INVARIANT the owner required:

@@ -4,7 +4,7 @@
 Discord, 11 Dec 2026 (threads 1580759420177227867 and 1580725620189565128): Windows players took community saves
 from Discord in a browser and got "That file can't be opened here" (xbox_not_a_save). The browser had renamed them
 (SARC0000.download, "SARC0000 1", SARC0000_1_1), and some were the page or a link rather than the file; another got a
-raw "not an ASAV/SARC save (bad magic)" from a third-party tool on a community NPC save. Save Garage reads a file's
+raw "not an ASAV/SARC save (bad magic)" from a third-party tool on a community NPC save. SaveForge reads a file's
 contents, never trusts its name, and now names what a file is instead (xboxsave.not_a_save): empty or cut short (the
 download didn't finish), a web page or link, an archive, or an encrypted PS5 save image (Open an encrypted save).
 

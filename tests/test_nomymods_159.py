@@ -65,7 +65,7 @@ class NoMyModsName(unittest.TestCase):
 
     def test_visible_labels(self):
         app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn("const ST_LOOKS = [['sg', 'Save Garage'], ['mymods', 'Workshop']];", app)   # the value stays, the name is Workshop
+        self.assertIn("const ST_LOOKS = [['sg', 'SaveForge'], ['mymods', 'Workshop']];", app)   # the value stays, the name is Workshop
         self.assertIn('label: `Car Editor Studio: ${v ? name(v.model) : k}`', app)
         self.assertIn('<span>(Character glitches)</span>', app)
         self.assertIn("merge: ['Merge Cars: put parts from any GTA VI vehicle on your car, in 3D.',", app)

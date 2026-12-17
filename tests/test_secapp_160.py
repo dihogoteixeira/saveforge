@@ -137,7 +137,7 @@ class BodyLength(unittest.TestCase):
 class DataFolder(unittest.TestCase):
     def test_made_private(self):
         with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp) / 'SaveGarage'
+            d = Path(tmp) / 'SaveForge'
             d.mkdir(mode=0o755)
             os.chmod(d, 0o755)
             self.assertTrue(app.private_data_folder(d))
@@ -160,8 +160,8 @@ class PowerShellQuotes(unittest.TestCase):
         self.assertEqual(winfirewall._ps_quote("C:\\Users\\O'Brien"), "'C:\\Users\\O''Brien'")
         for q in '\u2018\u2019\u201a\u201b':
             self.assertEqual(winfirewall._ps_quote('a%sb' % q), "'a%s%sb'" % (q, q))
-        script = winfirewall.add_script('C:\\Users\\O\u2019Brien\\Save Garage\\python.exe')
-        self.assertIn("$p = 'C:\\Users\\O\u2019\u2019Brien\\Save Garage\\python.exe';", script)
+        script = winfirewall.add_script('C:\\Users\\O\u2019Brien\\SaveForge\\python.exe')
+        self.assertIn("$p = 'C:\\Users\\O\u2019\u2019Brien\\SaveForge\\python.exe';", script)
         dis = winfirewall.disable_script(["x\u2019; Remove-Item C:\\ -Recurse; \u2019"])
         self.assertIn("'x\u2019\u2019; Remove-Item C:\\ -Recurse; \u2019\u2019'", dis)
 

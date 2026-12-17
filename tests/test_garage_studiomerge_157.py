@@ -13,7 +13,7 @@ on the page's own code (stEditor and stAct with the real geAct and geSelect, the
   plate (gaPlateCtl and its Reset), paint and window tint, the turntable and light bar, the game configuration
   look, the lights and siren of a police car being added, Show details, the Experimental switch when it is off;
 - the way in: the Mod shop's tab is gone, its search entry and a car's button open the studio, Done goes back;
-- the studio's look is Save Garage's (its tokens, no colours of its own) and the new strings are in all 14 languages."""
+- the studio's look is SaveForge's (its tokens, no colours of its own) and the new strings are in all 14 languages."""
 import json
 import pathlib
 import re
@@ -266,7 +266,7 @@ class StudioMergeWiring(unittest.TestCase):
         css = (ROOT / 'ui' / 'mm-studio.css').read_text('utf-8')
         head, body = css.split('*/')[0], css[css.index('body.st-open'):]
         self.assertIn('expcodes', head)
-        # no colour of its own: Save Garage's tokens (the night surfaces, the sunset, the focus ring, its fonts and radii)
+        # no colour of its own: SaveForge's tokens (the night surfaces, the sunset, the focus ring, its fonts and radii)
         self.assertEqual(set(re.findall(r'#[0-9a-fA-F]{3,8}\b', body)), {'#e9e7f5'})   # only the 3D view buttons' text, as the app's own
         for tok in ('var(--sg-bg)', 'var(--sg-surface-1)', 'var(--sg-sunset)', 'var(--sg-focus)', 'var(--sg-font-display)',
                     'var(--sg-radius-lg)', 'var(--sg-text-projected)', 'var(--sg-text-accent)'):

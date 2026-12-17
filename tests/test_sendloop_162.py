@@ -1,16 +1,16 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """1.62.0 (branch sendloop-162, GitHub #444, chardied, 1.61.0 macOS app, PS5 14.40, step Send back).
 
-The player deleted the GTA VI save on the PS5, had a glitch and restarted Save Garage. No download opened by itself, so
+The player deleted the GTA VI save on the PS5, had a glitch and restarted SaveForge. No download opened by itself, so
 the Download step showed. There, under "A save from somewhere else, or an earlier download?", he opened his save file,
 edited it and pressed Send: back on the Download step. A download found nothing (the PS5's save was deleted), so he
 opened the file again, pressed Send again, and was back on Download: a loop.
 
 Why: Send to PS5 on a file open on its own (localEdit) closes it and keeps it in the page (returnFile). A send-back needs
 a PS5 Data Transfer copy of the saves (a download's lib/, its entry and the save's own folder), which a file never brings,
-so with no download open the page went to the Download step (flowView) with "Save Garage needs one download from your PS5
+so with no download open the page went to the Download step (flowView) with "SaveForge needs one download from your PS5
 first". Opening the file again from that step's picker forgot the waiting file and opened it alone, so Send went round.
-Nothing said that a download Save Garage kept on this computer could take the file, or that any GTA VI save on the PS5,
+Nothing said that a download SaveForge kept on this computer could take the file, or that any GTA VI save on the PS5,
 even a fresh new-game one, would do when there is none.
 
 Now:
@@ -50,7 +50,7 @@ CONSOLE = {'hostId': HOST, 'host': '192.0.2.10', 'name': 'PS5', 'firmware': '142
 DATE = '20261212-101500'
 
 NEW = (
-    'Don’t download: the PS5 has no save left to give, so a download finds nothing. Your file can go into a download Save Garage kept on this computer instead.',
+    'Don’t download: the PS5 has no save left to give, so a download finds nothing. Your file can go into a download SaveForge kept on this computer instead.',
     'Your file replaces the same save in it. The other saves go back as they are in that download.',
     'Put your file in this download',
     'No GTA VI save left on your PS5?',
@@ -294,7 +294,7 @@ console.log(JSON.stringify({kept: keptCard(st), any: anySaveCard(st)}));
                 self.assertTrue(table.get(text, '').strip(), (code, text[:40]))
                 self.assertNotIn('—', table[text], code)
                 self.assertNotIn('–', table[text], code)
-                for name in ('Save Garage', 'PS5', 'GTA VI'):
+                for name in ('SaveForge', 'PS5', 'GTA VI'):
                     if name in text:
                         self.assertIn(name, table[text], (code, name, text[:40]))
 

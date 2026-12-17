@@ -600,7 +600,7 @@ export function create(ctx = {}) {
     if (!F) return;
     const text = F.exportText(local());
     const fail = () => toast('Couldn’t copy the favourites. Use Download favourites instead.', 'error');
-    const done = () => toast('Favourites copied. Paste them into Save Garage on another computer or browser.', 'ok');
+    const done = () => toast('Favourites copied. Paste them into SaveForge on another computer or browser.', 'ok');
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fail); else fail();
   }
   // add a file's or a pasted text's favourites to this browser's (the result, for the tests)
@@ -608,7 +608,7 @@ export function create(ctx = {}) {
     const F = FP();
     if (!F) return null;
     const r = F.importText(local(), text);
-    if (!r.ok) toast(r.code === 'fav_room' ? 'This browser has no room left for more favourites.' : 'That isn’t a Save Garage favourites file.', 'error');
+    if (!r.ok) toast(r.code === 'fav_room' ? 'This browser has no room left for more favourites.' : 'That isn’t a SaveForge favourites file.', 'error');
     else if (!r.pieces && !r.looks) toast('Nothing new to import: you have these favourites already.');
     else {
       const n = r.pieces + r.looks;
@@ -773,8 +773,8 @@ export function create(ctx = {}) {
     else if (x.dataset?.wdxLkFavfile !== undefined && x.files?.[0]) {
       const f = x.files[0];
       x.value = '';
-      if (f.size > 512 * 1024) { toast('That isn’t a Save Garage favourites file.', 'error'); return; }
-      f.text().then(favImport, () => toast('That isn’t a Save Garage favourites file.', 'error'));
+      if (f.size > 512 * 1024) { toast('That isn’t a SaveForge favourites file.', 'error'); return; }
+      f.text().then(favImport, () => toast('That isn’t a SaveForge favourites file.', 'error'));
     }
   }
   let typing = null;

@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Custom hash (Save Garage 1.62.0, anyhash-162, experimental; the owner: "please also add the option to put any hash on
+"""Custom hash (SaveForge 1.62.0, anyhash-162, experimental; the owner: "please also add the option to put any hash on
 a model aswell to use in-game and make sure they know it may not work etc"). Part of Character looks (charlooks.py),
 offered in NPC swap behind Experimental options.
 

@@ -7,8 +7,8 @@
     copies the Autosave into a manual slot). The save the page opens after a download stays as it was (page_order);
   * "inventory full" after adding every gun or part (hvll): the refusal names what takes the slots (clothing, guns with
     their kits and parts; app.py item_limit_groups from invslots.status) and points to Weapon parts as well as Tools &
-    hair; Add guns has the Wardrobe's Inventory slots tile (used of the most Save Garage writes);
-  * "Can I close Save Garage?" (about 6 players): the decrypt, encrypt and queue cards say that it can be closed, the
+    hair; Add guns has the Wardrobe's Inventory slots tile (used of the most SaveForge writes);
+  * "Can I close SaveForge?" (about 6 players): the decrypt, encrypt and queue cards say that it can be closed, the
     PS5 save untouched and the download kept, only where that is so (never a send-back, a pairing or a download still
     copying). All in 14 languages."""
 import json
@@ -35,8 +35,8 @@ import app  # noqa: E402
 JS = (ROOT / 'ui' / 'app.js').read_text('utf-8')
 CSS = (ROOT / 'ui' / 'styles.css').read_text('utf-8')
 LANGS = ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'zh-CN', 'zh-TW')
-CLOSE = 'You can close Save Garage. Your PS5 save is untouched, and your download stays on this PC.'
-CLOSE_WAIT = ('You can close Save Garage safely, nothing is lost: your PS5 save is untouched and your download stays on '
+CLOSE = 'You can close SaveForge. Your PS5 save is untouched, and your download stays on this PC.'
+CLOSE_WAIT = ('You can close SaveForge safely, nothing is lost: your PS5 save is untouched and your download stays on '
               'this PC. But you’ll lose your place in the wait and have to start it again.')   # ps5changed-162
 SHE = ('To make room, remove owned clothing she doesn’t use (Wardrobe and gear, Tools & hair), take items out from under '
        'her guns (Weapon parts, What this gun has in this save), or pick fewer items.')
@@ -46,7 +46,7 @@ GROUPS = 'Clothing takes {0} of them, and guns with their kits and parts take {1
 KEYS = ('Autosave: loaded with Continue', 'Tip: a manual save is safer to edit and load.',
         'The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose. In the game, make a '
         'manual save (pause menu, Game, Save), then open that save here and make your edits. Load it from Load Game.',
-        'Adding all of these items would take this character past Save Garage’s safe limit. That limit isn’t the free slots '
+        'Adding all of these items would take this character past SaveForge’s safe limit. That limit isn’t the free slots '
         'the game shows. It’s the most items the game is known to save safely, plus a little room, so your save still loads. '
         'To stay under it, remove owned clothing the character doesn’t use (Wardrobe and gear, Tools & hair), take items out '
         'from under their guns (Weapon parts, What this gun has in this save), or pick fewer items.',
@@ -124,9 +124,9 @@ class InventoryFull(unittest.TestCase):
         out = PC.node("const f = d => { const p = problemOf({code: 'save_item_limit', detail: d}); return {why: p.why, fix: p.fix, fix2: p.fix2, steps: p.steps}; };"
                       "console.log(JSON.stringify([f(%s), f(%s), f('jason: 4000 in use, 2000 to add, at most 5792; clothing 10, weapons 3200')]));"
                       % (json.dumps(M.item_detail('lucia', 5492, 400) + '; clothing 3200, weapons 950'), json.dumps(M.item_detail('lucia', 5492, 400))))
-        self.assertEqual(out[0]['why'], 'Lucia has 5,492 items. This edit adds 400, and Save Garage writes at most 5,792 for her. '
+        self.assertEqual(out[0]['why'], 'Lucia has 5,492 items. This edit adds 400, and SaveForge writes at most 5,792 for her. '
                                         'Clothing takes 3,200 of them, and guns with their kits and parts take 950. ' + SHE)
-        self.assertEqual(out[1]['why'], 'Lucia has 5,492 items. This edit adds 400, and Save Garage writes at most 5,792 for her. ' + SHE)
+        self.assertEqual(out[1]['why'], 'Lucia has 5,492 items. This edit adds 400, and SaveForge writes at most 5,792 for her. ' + SHE)
         self.assertTrue(out[2]['why'].endswith('guns with their kits and parts take 3,200. ' + HE))
         self.assertEqual(out[0]['fix']['go'], {'tab': 'wardrobe', 'wd': 'tools'})
         self.assertEqual(out[0]['fix2'], {'go': {'tab': 'wardrobe', 'wd': 'gear'}, 'label': 'Open Weapon parts'})
@@ -255,7 +255,7 @@ console.log(JSON.stringify(out));""")
                   "    return loading('Decrypting this save…') + closeOkSlot(s) + noPlaySlot(s);"):     # ps5changed-162
             self.assertIn(s, JS)
         # the line's own card keeps saying how long it holds a place (saveline.RESUME_FOR): 5 minutes
-        self.assertIn('Your place is kept, even if you restart Save Garage within 5 minutes.', JS)
+        self.assertIn('Your place is kept, even if you restart SaveForge within 5 minutes.', JS)
         import saveline
         self.assertEqual(saveline.RESUME_FOR, 300)
 

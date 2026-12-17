@@ -1,6 +1,6 @@
 """Send over global IPv6 (issue #56) is only used when this computer actually has a global IPv6 address on the adapter
 facing the PS5 (youri041202: with the switch on and no global IPv6 on Wi-Fi, the send was cancelled at 0 of 7 files).
-With no global address, forcing 'global' points the PS5 at an address it can't reach; Save Garage falls back to its
+With no global address, forcing 'global' points the PS5 at an address it can't reach; SaveForge falls back to its
 normal (link-local) answer and says why in Show details instead of advertising a dead address."""
 import json
 import sys

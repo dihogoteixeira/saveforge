@@ -20,22 +20,22 @@ VIctory's XGameSave (platforms.py), with nothing of its own around them:
                the ASAV container version 2; "1" Save Game Header), "blobs" the u32 count of blobs (VODKA writes it
                before the manifest), "manifest" the u32-length-prefixed name, display name and blob names.
 
-Save Garage reads that without changing anything, and writes a save back the way VODKA commits one: a new version
+SaveForge reads that without changing anything, and writes a save back the way VODKA commits one: a new version
 v<highest+1>.new beside the old one, every file flushed, then one rename to v<highest+1>. The old version stays; VODKA
 removes it itself at its next start, once the new one reads. Nothing of the player's is ever deleted or changed in
-place, and a copy of the version replaced goes into Save Garage's data folder first. A save is written only while
+place, and a copy of the version replaced goes into SaveForge's data folder first. A save is written only while
 VODKA's game (vodka.exe) is closed: its save worker could pick the same version number at the same moment.
 
 A write that this computer refuses (vodkawrite-162, sentinel_lyons, Windows: the save "didn't apply" and only running
-Save Garage as administrator wrote it) ends as a VodkaError that says why, with the folder: vodka_write_denied (Windows
+SaveForge as administrator wrote it) ends as a VodkaError that says why, with the folder: vodka_write_denied (Windows
 refused it: a folder only an administrator may write, such as one under Program Files, or Controlled Folder Access),
 vodka_write_denied_linux, vodka_write_readonly (a read-only file or drive), vodka_write_locked (another program has a
 file open), vodka_disk_full or vodka_write_failed. Whatever stops it, VODKA's own files stay as they were and the folder
 made for the try is taken out again. A version is reported written only once it reads back, file for file, as the save
 it should be and as the list shows it (supported, its own slot), so it can never be the next open's problem; one that
-doesn't is taken out again, or made incomplete (VODKA and Save Garage both skip a version without its manifest), and
+doesn't is taken out again, or made incomplete (VODKA and SaveForge both skip a version without its manifest), and
 vodka_not_removed names it when even that fails. A save of VODKA's that doesn't read is vodka_unreadable (unreadable()),
-with what is wrong with it, its version folder and the newest copy Save Garage kept of that slot.
+with what is wrong with it, its version folder and the newest copy SaveForge kept of that slot.
 """
 import errno
 import hashlib
@@ -68,7 +68,7 @@ NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 class VodkaError(X.XboxSaveError):
     """code: for the page to translate (docs/API.md, "VODKA saves"); detail: more, in English; info: what the page shows
-    with it (the folder written to, the version that doesn't read, the copy Save Garage kept), sent as error.vodka."""
+    with it (the folder written to, the version that doesn't read, the copy SaveForge kept), sent as error.vodka."""
 
     def __init__(self, code, detail='', info=None):
         super().__init__(code, detail)
@@ -495,7 +495,7 @@ def write_error(e, folder, left=None, system=None):
 
 def _undo(tmp, cdir, made):
     """Take out what a write that stopped made: its v<N>.new folder, and the slot's folder when it was made for it.
-    Returns the v<N>.new folder when it is still there (a folder this computer lets Save Garage make but not remove)."""
+    Returns the v<N>.new folder when it is still there (a folder this computer lets SaveForge make but not remove)."""
     shutil.rmtree(tmp, ignore_errors=True)            # only the folders made here, never one of VODKA's
     if made:
         try:
@@ -507,7 +507,7 @@ def _undo(tmp, cdir, made):
 
 def _take_out(final, tmp, cdir, made):
     """A version written here that doesn't read back: renamed back to v<N>.new (one VODKA skips and removes) and removed,
-    else made incomplete (its manifest taken out: VODKA and Save Garage both skip a version without one). False when
+    else made incomplete (its manifest taken out: VODKA and SaveForge both skip a version without one). False when
     neither could be done, and it stays as the newest version."""
     try:
         os.replace(final, tmp)
@@ -524,7 +524,7 @@ def _take_out(final, tmp, cdir, made):
 
 
 def backup(version, root, rel, dest_root, now=None):
-    """A copy of a version folder in Save Garage's data folder (dest_root/<time>-<slot>/<container>/v<N>/), checked
+    """A copy of a version folder in SaveForge's data folder (dest_root/<time>-<slot>/<container>/v<N>/), checked
     byte for byte, with info.json saying where it was. Returns its folder."""
     stamp = time.strftime('%Y%m%d-%H%M%S', time.gmtime(now or time.time()))
     d = Path(dest_root) / ('%s-%s-v%d' % (stamp, version['name'], version['number']))
@@ -545,13 +545,13 @@ def backup(version, root, rel, dest_root, now=None):
                                              'version': version['number'], 'from': str(version['dir']),
                                              'made': int(now or time.time())}), 'utf-8')
     kept = sorted((p for p in Path(dest_root).iterdir() if p.is_dir()), key=lambda p: p.name, reverse=True)
-    for old in kept[BACKUPS_KEPT:]:                   # Save Garage's own copies only, never VODKA's folder
+    for old in kept[BACKUPS_KEPT:]:                   # SaveForge's own copies only, never VODKA's folder
         shutil.rmtree(old, ignore_errors=True)
     return d
 
 
 def latest_backup(backup_root, root, rel, slot):
-    """The version folder of the newest copy Save Garage kept of this slot of this VODKA folder, or None."""
+    """The version folder of the newest copy SaveForge kept of this slot of this VODKA folder, or None."""
     try:
         kept = sorted((p for p in Path(backup_root).iterdir() if p.is_dir()), key=lambda p: p.name, reverse=True)
     except OSError:
@@ -572,7 +572,7 @@ def latest_backup(backup_root, root, rel, slot):
 
 def unreadable(err, root, rel, slot, backup_root):
     """vodka_unreadable for a VODKA save that doesn't read (err: what read_slot or the decode said): info has why (that
-    code, which the page says in words), the version folder, and the newest copy Save Garage kept of the slot."""
+    code, which the page says in words), the version folder, and the newest copy SaveForge kept of the slot."""
     info = {'why': getattr(err, 'code', None) or 'vodka_read_failed', 'path': str(root)}   # an OSError: its files don't read
     try:
         cdir = provider_at(root, rel) / P.container_folder(slot)
@@ -648,7 +648,7 @@ def write_slot(root, rel, slot, asav, backup_root, is_running=None, now=None):
     final = cdir / ('v%d' % number)
     written = [(str(i), b) for i, b in enumerate(data)] + [(COUNT, len(names).to_bytes(4, 'little')),
                                                           (MANIFEST, P.manifest(slot, display, names))]
-    # 1. the folder for the new version, first: a folder this computer won't let Save Garage write in says so before
+    # 1. the folder for the new version, first: a folder this computer won't let SaveForge write in says so before
     # anything else is done (vodkawrite-162)
     try:
         if made:
@@ -656,7 +656,7 @@ def write_slot(root, rel, slot, asav, backup_root, is_running=None, now=None):
         tmp.mkdir()
     except OSError as e:
         raise write_error(e, cdir, _undo(tmp, cdir, made)) from e
-    # 2. a copy of the version it replaces, in Save Garage's data folder
+    # 2. a copy of the version it replaces, in SaveForge's data folder
     try:
         saved = backup(old, root, rel, backup_root, now) if old is not None else None
     except BaseException:

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<!-- SaveForge app icon: a save disk on an anvil with a spark. Original drawing for SaveForge. -->
+<defs>
+<linearGradient id="sf-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1a3f"/><stop offset="1" stop-color="#0f0d24"/></linearGradient>
+<linearGradient id="sf-hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fa2889"/><stop offset=".55" stop-color="#fd5d62"/><stop offset="1" stop-color="#ff943c"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="114" fill="url(#sf-bg)"/>
+<path d="M150 116 h170 l50 50 v164 a18 18 0 0 1 -18 18 h-202 a18 18 0 0 1 -18 -18 v-196 a18 18 0 0 1 18 -18z" fill="url(#sf-hot)"/>
+<rect x="186" y="116" width="118" height="70" rx="8" fill="#1d1a3f"/>
+<rect x="262" y="128" width="26" height="46" rx="5" fill="url(#sf-hot)"/>
+<rect x="172" y="232" width="168" height="94" rx="10" fill="#fff4ec"/>
+<path d="M96 372 h320 l-30 34 h-90 v26 h52 v26 h-184 v-26 h52 v-26 h-90z" fill="#e9e6ff"/>
+<path d="M392 96 l10 26 26 10 -26 10 -10 26 -10 -26 -26 -10 26 -10z" fill="#ffd166"/>
+</svg>

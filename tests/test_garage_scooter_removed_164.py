@@ -6,7 +6,7 @@ and a called special vehicle is one such row on a road car's slot. These tests l
 after a remove, the car's row, its SerialNumber (in the inventory vehicle sublist and in ScriptVehicleTracking) and its
 record are all gone, so nothing stale lingers for the list to show; a callable car still present stays listed.
 
-Save Garage's garage remove already does this (it drops the row and record and takes the SerialNumber out of
+SaveForge's garage remove already does this (it drops the row and record and takes the SerialNumber out of
 ScriptVehicleTracking, _clean_tracking). No save-side list separate from the vehicle rows holds a removed car: the
 request list the player sees is the game's own, rebuilt from the loaded save, so a car SG removed cannot come from the
 save data. These tests guard that a future change to the remove path can't leave a stale request-list entry behind."""

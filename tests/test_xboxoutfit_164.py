@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """1.64.0 (xboxwarn-164): the new Wardrobe's Write sheet warns, only on the Xbox path, that the Xbox game may drop an
 outfit that holds an experimental / non-wardrobe piece when it loads, while a PS5 keeps the same pieces (GitHub #500,
-#492, #498, #491; reported repeatedly as a Save Garage bug, though the pieces are written correctly and it is the Xbox
+#492, #498, #491; reported repeatedly as a SaveForge bug, though the pieces are written correctly and it is the Xbox
 build that rejects them on load). The warning is advisory: it never blocks the write and never changes what is written.
 
 It is gated on host.platform() === 'xbox' (the save was opened as an Xbox save, state.platform.source, or the Xbox cloud

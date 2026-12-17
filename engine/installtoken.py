@@ -132,7 +132,7 @@ class TokenProvider:
     token, else the shared token itself (migration). Stateless beyond the data folder; cheap to make per request.
 
     shared: the release token (relayworker.load_token()), the bootstrap credential and today's signing key.
-    data_dir: Save Garage's data folder, where the install id and per-install token live (mode 600).
+    data_dir: SaveForge's data folder, where the install id and per-install token live (mode 600).
 
     A build with no shared token (a source build or fork) has no Signer at all: available() is False and the pool and
     relay stay off for it, exactly as the shared-token gate does today."""

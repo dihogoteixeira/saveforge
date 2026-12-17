@@ -255,7 +255,7 @@ def new_strings(js):
     err = re.search(r"    save_police_spec_conflict: '([^']+)'", js).group(1)
     return block('GA_PSPEC_FIXED') + block('GA_PSPEC_CLASH_WHY') + [one('GA_PSPEC_NO_CALL'), err,
         'A car to add can’t have Police spec with that choice',
-        'Open the Garage. Save Garage takes Police spec off that car by itself and says so under it.',
+        'Open the Garage. SaveForge takes Police spec off that car by itself and says so under it.',
         'Your changes are back. Police spec was taken off a car to add that it can’t go with: see the note under that car in the Garage.']
 
 

@@ -333,7 +333,7 @@ console.log(JSON.stringify(out));
 NEW_KEYS = [
     'Cars that share a record number',
     'Every vehicle in a save has a record number of its own. These added cars have the same number as another vehicle, '
-    'the way earlier Save Garage versions and other editors added some cars. A player reports that ScooterBrothers then '
+    'the way earlier SaveForge versions and other editors added some cars. A player reports that ScooterBrothers then '
     'delivered the other car instead, and that car lost its plate.',
     'Give each its own number changes only that number in the added car’s record. The other vehicle keeps its number. '
     'Not tested on a PS5 yet: keep a backup, then call one of these cars once to check.',

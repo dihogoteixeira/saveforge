@@ -425,7 +425,7 @@ class Wiring(unittest.TestCase):
                'Put any look piece on a character, or swap the player model:', '(Character glitches)',
                'Puts any look piece on Lucia: Jason’s tattoos and clothes, hair other characters wear. It goes into every one of her looks. A hairstyle added replaces her hair (not tested in the game yet).',
                'Puts any look piece on Jason: Lucia’s tattoos and clothes, hair other characters wear. It goes into every one of his looks. A hairstyle added replaces his hair (not tested in the game yet).',
-               'A hairstyle or colour picked here takes the place of the one worn now. Pictures are Save Garage’s own 3D shots of the hair where it has one. Colours are close guesses from their names.']
+               'A hairstyle or colour picked here takes the place of the one worn now. Pictures are SaveForge’s own 3D shots of the hair where it has one. Colours are close guesses from their names.']
         templ = ['What Lucia wears now ({0})', 'What Jason wears now ({0})', 'Put on all unique tattoos ({0})', 'Put on all tattoos ({0})',
                  'Remove all added ({0})', 'Unique tattoos ({0}): click one to put it on',
                  'NPC looks: {0} hairstyles, {1} hair colours, {2} tattoos the story doesn’t sell']

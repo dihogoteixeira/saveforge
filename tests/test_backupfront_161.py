@@ -9,7 +9,7 @@ Cloudflare when the connection behind it dropped), never from the relay, which a
   * FailoverGarlic's free wait tries the backup again after such an answer, the gap growing, and when the queue-wait
     setting is used up ends with garlic.FrontDown, which says for how long; engine/app.py names it backup_unreachable,
     a card of its own in 14 languages, never "internal";
-  * the key relay: a 5xx from the web server is asked once more, then KeyServiceUnavailable (named as Save Garage's key
+  * the key relay: a 5xx from the web server is asked once more, then KeyServiceUnavailable (named as SaveForge's key
     service), and the next key service gives the keys.
 
 A fake relay on 127.0.0.1 stands in for savegarage.dev; the race's waits are scaled down. Nothing goes to a network."""
@@ -53,7 +53,7 @@ class FrontAnswers(bs.Base):
         self.assertEqual(got, bs.RESULT_IMAGE)
         self.assertEqual(len(bs.FakeCrypt.seen), 2)
         self.assertEqual(self.slept, [relayworker.RelayCrypto.FRONT_WAITS[0]])
-        self.assertIn("Save Garage's backup service couldn't be reached (HTTP 500 from the web server), trying again "
+        self.assertIn("SaveForge's backup service couldn't be reached (HTTP 500 from the web server), trying again "
                       "in 15 s", notes)
         self.assertFalse(any('busy' in n for n in notes))       # not the busy path's words
 
@@ -83,7 +83,7 @@ class FrontAnswers(bs.Base):
         self.assertEqual(e.status, 500)
         self.assertEqual(self.slept, list(relayworker.RelayCrypto.FRONT_WAITS))
         self.assertEqual(len(bs.FakeCrypt.seen), len(relayworker.RelayCrypto.FRONT_WAITS) + 1)
-        self.assertTrue(str(e).startswith("Save Garage's backup service couldn't be reached (HTTP 500 from the web "
+        self.assertTrue(str(e).startswith("SaveForge's backup service couldn't be reached (HTTP 500 from the web "
                                           "server)"), str(e))
         self.assertNotIn('refused', str(e))
         self.assertFalse((self.dir / 'res').exists())
@@ -200,7 +200,7 @@ class FreeWaitFront(fw.gd.Folder):
         self.assertNotIsInstance(e, garlic.QueueWaitOver)
         self.assertEqual(e.status, 500)
         self.assertGreater(e.seconds, 1.0)
-        self.assertIn("Save Garage's backup service couldn't be reached (HTTP 500 from the web server)", str(e))
+        self.assertIn("SaveForge's backup service couldn't be reached (HTTP 500 from the web server)", str(e))
         self.assertEqual(self.phases().count('waitover'), 1)
         self.assertGreaterEqual(len(backup.calls), 3)                   # tried again, not ended at the first 500
         gaps = [b - a for a, b in zip(backup.calls, backup.calls[1:])]
@@ -229,7 +229,7 @@ class FreeWaitFront(fw.gd.Folder):
             self.run_encrypt(r)
 
     def test_the_minutes_are_said(self):
-        self.assertEqual(str(garlic.FrontDown(500, 34 * 60 + 10)), "Save Garage's backup service couldn't be reached "
+        self.assertEqual(str(garlic.FrontDown(500, 34 * 60 + 10)), "SaveForge's backup service couldn't be reached "
                          "(HTTP 500 from the web server) for 34 minutes")
         self.assertTrue(str(garlic.FrontDown(520, 70)).endswith('for 1 minute'))
         self.assertTrue(str(garlic.FrontDown(520, 20)).endswith('from the web server)'))
@@ -286,7 +286,7 @@ class KeyService(unittest.TestCase):
             self.worker().derive('00' * 16, '11' * 16)
         self.assertIsInstance(got.exception, garlic.Unavailable)
         self.assertEqual(got.exception.status, 520)
-        self.assertIn("Save Garage's key service is unavailable (HTTP 520 from the web server)", str(got.exception))
+        self.assertIn("SaveForge's key service is unavailable (HTTP 520 from the web server)", str(got.exception))
         self.assertNotIn('GarlicSaves', str(got.exception))
 
     def test_the_relays_own_503_is_not_asked_again(self):
@@ -305,7 +305,7 @@ class KeyService(unittest.TestCase):
         FlakyKeys.script = [500, 500]
 
         class Next:
-            SERVICE = 'a community console in the Save Garage pool'
+            SERVICE = 'a community console in the SaveForge pool'
 
             def derive(self, *a, **k):
                 return b'P' * 40
@@ -317,11 +317,11 @@ class KeyService(unittest.TestCase):
 class Card(unittest.TestCase):
     def test_the_card_is_on_the_page_in_every_language(self):
         js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn("backup_unreachable: {tone: 'warn', title: 'Save Garage’s backup service couldn’t be reached'", js)
-        keys = ['Save Garage’s backup service couldn’t be reached',
-                'GarlicSaves couldn’t do this job, and the web server in front of Save Garage’s backup service answered '
-                'with a server error each time Save Garage tried it, so nothing was done. That is on the servers’ side: '
-                'your PS5, your network and Save Garage are fine. Your saves are safe on this computer.']
+        self.assertIn("backup_unreachable: {tone: 'warn', title: 'SaveForge’s backup service couldn’t be reached'", js)
+        keys = ['SaveForge’s backup service couldn’t be reached',
+                'GarlicSaves couldn’t do this job, and the web server in front of SaveForge’s backup service answered '
+                'with a server error each time SaveForge tried it, so nothing was done. That is on the servers’ side: '
+                'your PS5, your network and SaveForge are fine. Your saves are safe on this computer.']
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
         self.assertEqual(len(files), 15)
         for f in files:

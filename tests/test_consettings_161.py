@@ -201,13 +201,13 @@ class Engine(unittest.TestCase):
 
 
 CARD = ['Console Settings is ticked on the PS5',
-        'The PS5 asked for its console settings, because Console Settings is ticked in Data Transfer. Save Garage never sends console settings, so it stopped the transfer before any save file went across.',
-        'The PS5 asked for its console settings after the save files had gone across, because Console Settings is ticked in Data Transfer. Save Garage never sends console settings, so it stopped the transfer there and sent none.',
+        'The PS5 asked for its console settings, because Console Settings is ticked in Data Transfer. SaveForge never sends console settings, so it stopped the transfer before any save file went across.',
+        'The PS5 asked for its console settings after the save files had gone across, because Console Settings is ticked in Data Transfer. SaveForge never sends console settings, so it stopped the transfer there and sent none.',
         'On the PS5, untick Console Settings.', 'Tick only User data, then send again.',
         'If not, untick Console Settings on the PS5, tick only User data, and send again.',
-        'On the PS5, untick Console Settings. Tick only User data, then send again. Save Garage never sends console settings.',
+        'On the PS5, untick Console Settings. Tick only User data, then send again. SaveForge never sends console settings.',
         'Send User data only, never Console Settings.',
-        'When the PS5 asks what to transfer, tick User data and nothing else. If Console Settings is ticked, Save Garage stops the transfer and sends no settings.',
+        'When the PS5 asks what to transfer, tick User data and nothing else. If Console Settings is ticked, SaveForge stops the transfer and sends no settings.',
         'Load the save in GTA VI.', 'If your edits are there, you’re done.']
 
 
@@ -237,8 +237,8 @@ class Page(unittest.TestCase):
                 self.assertNotIn('—', d[text])
                 self.assertNotIn('–', d[text])
                 self.assertEqual(re.findall(r'\{\d\}', text), re.findall(r'\{\d\}', d[text]))
-                if 'Save Garage' in text:
-                    self.assertIn('Save Garage', d[text], (f.name, text))
+                if 'SaveForge' in text:
+                    self.assertIn('SaveForge', d[text], (f.name, text))
 
 
 if __name__ == '__main__':

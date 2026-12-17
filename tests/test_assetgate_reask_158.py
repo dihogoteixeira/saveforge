@@ -23,7 +23,7 @@ def cut(js, start, end):
     return js[i:js.index(end, i)]
 
 
-CODE = cut(APP, '  const M3D_REASK = ', '  // ---- fetching the Save Garage assets (1.56.0)')
+CODE = cut(APP, '  const M3D_REASK = ', '  // ---- fetching the SaveForge assets (1.56.0)')
 
 # the engine (api) answers from `engine`, a list used in turn (the last one repeats); the site (m3dManifest) answers
 # 200 or the status in `site` for a base; m3dErrInfo is reduced to what m3dLoad keeps

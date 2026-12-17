@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Character looks (Save Garage 1.57.0, the Wardrobe's Barber & salon part, experimental): put another character's
+"""Character looks (SaveForge 1.57.0, the Wardrobe's Barber & salon part, experimental): put another character's
 face, hair and body (Vicki, Mandy and more) on Lucia, or a man's on Jason, in their look records, and put Lucia's or
 Jason's own look back. Asked for by the owner from two community outfit files of a PS5 mod menu that dress a character
 live in memory (dev_scratch/research/npcreskin/01-decode.md has the decode; the files and their author aren't named in
@@ -169,7 +169,7 @@ THE BARBER'S HAIRSTYLE ROW (1.59.0, jasonlook)
   a1d959d6, 02b84ee7, 334ba74a) has no hairstyle row at all; one
   player's three slots show the game taking the row out itself ('Welcome to Vice City': row and hair a6beb8f3 "Wavy
   Ponytail"; 'Girls' Trip': a187dec1 and no row). The newer working look saves (Vicki full body, Sexyy Red, Valentina,
-  Nicole twice) have none either. Only Save Garage's writes left a row beside other hair: the looks (an NPC's hair, or
+  Nicole twice) have none either. Only SaveForge's writes left a row beside other hair: the looks (an NPC's hair, or
   her own story style for the 76 generated looks that wear one) and the story styles of the Barber and Story
   hairstyles (barber.py STORY STYLES AND THE HAIRSTYLE ROW). The hair that "reverts to ponytail" is that row's style
   (a6beb8f3 in the early story), and the piercings are what came back with a hair change in 1.56.0 too (lookrepair.py
@@ -762,7 +762,7 @@ LOOK_PIECES = {
                                   'into the outfit Jason has on, in place of a necklace he wears there. His other '
                                   'clothes stay. Not tested on a PS5 yet.',
                           'rest': 'Only the chain: Kodak’s T-shirt, shorts, sneakers, watch and rings are pieces only '
-                                  'he wears, and Save Garage can’t check the game’s drawing data for them, so Jason '
+                                  'he wears, and SaveForge can’t check the game’s drawing data for them, so Jason '
                                   'keeps his own clothes. To change those with this look, use Wear it now with this '
                                   'look in the Outfit editor.'},
 }
@@ -776,7 +776,7 @@ RECIPE_PIECES = {
                           'label': 'Add Niko’s chain, watch and tank top from his Operation Savage Glory outfit',
                           'note': 'They go into the outfit Jason has on, the tank top in place of his T-shirt. Niko’s '
                                   'open shirt from that outfit can’t go on: the game fills in part of its drawing data '
-                                  'while it runs, so Save Garage can’t build it. Experimental, not tested on a PS5 yet.'},
+                                  'while it runs, so SaveForge can’t build it. Experimental, not tested on a PS5 yet.'},
 }
 PIECE_KITS = frozenset(k for d in list(LOOK_PIECES.values()) + list(RECIPE_PIECES.values()) for k, _ in d['kits'])
 # 1.61.0 (bones; Discord: "I wanna add bones tats", "Get Bones save"): a look whose tattoos are body decals of the
@@ -883,7 +883,7 @@ _CM = {(d['who'], k.partition('/')[2]): d for k, d in getattr(CW, 'COMMUNITY', {
 LEGACY = {key: {k for g in GROUPS for k, _ in d[g] if k not in C.OWN[key[0]]} for key, d in _CM.items()
           if key not in COMMUNITY}
 # 1.60.0 (nikolook): looks written exactly as a recipe confirmed on a console holds them (module docstring, NIKO
-# BELLIC CONFIRMED ON PS5): {(who, id): the recipe's data module}. Its look kits by group, for the rest of Save Garage
+# BELLIC CONFIRMED ON PS5): {(who, id): the recipe's data module}. Its look kits by group, for the rest of SaveForge
 # (which look the save holds, what other looks take out, npcdress's look pieces and clothes): every kit of its lists
 # that isn't Jason's own, Niko's outfit as the outfit: cargo trousers 0e88fd75, sneakers c13e6c56, glasses 38c22bfa and
 # the body hair d770593c (bodyhairfull_mr1_000, an outfit piece in the game's data, as for the 29 other looks that
@@ -1378,14 +1378,30 @@ for _k in SHAPE_LAYER:                             # every body-shape kit is par
     ROLES.setdefault(_k, 'shape')
 
 
+# SaveForge (EXPERIMENTAL, not tested on a PS5): the BODYBUILDER BUILD. The base body type (role 'build') sits on one of
+# two build layers, 0fb7213c or 2f4a4518, and the sliders add to it. Jason's own look has 36fad0fe on 2f4a4518; the
+# game's muscular men (Manny Muscles, Big Mike, Lance the Dancer, Jermaine Dukes ...) have dbae3055 on 0fb7213c instead,
+# and no NPC has a kit on both layers. So the bodybuilder build swaps one for the other: {'0fb7213c': 'dbae3055',
+# '2f4a4518': ''}, and the own build back is {'0fb7213c': '', '2f4a4518': '36fad0fe'}. Only these exact kits go
+# through (BUILD_PICKS), only for Jason, and the sliders' reset leaves the build alone (it isn't a slider layer).
+BUILD_PICKS = {'jason': {'0fb7213c': frozenset(('', 'dbae3055')), '2f4a4518': frozenset(('', '36fad0fe'))}}
+
+
 def _sliders(who, c):
     """A request's slider pick, checked: {layer: kit or ''}."""
-    if not isinstance(c, dict) or not c or len(c) > len(SLIDERS):
+    builds = BUILD_PICKS.get(who, {})
+    if not isinstance(c, dict) or not c or len(c) > len(SLIDERS) + len(builds):
         raise fl.FeatureError('bad_request', who)
     ids = {s['id'] for s in SLIDERS}
     for layer, kit in c.items():
+        if layer in builds:
+            if kit not in builds[layer] or SHAPE_LAYER.get(kit, layer) != layer:
+                raise fl.FeatureError('bad_request', who)
+            continue
         if layer not in ids or not isinstance(kit, str) or (kit and SLIDER_KITS.get(kit) != layer):
             raise fl.FeatureError('bad_request', who)
+    if any(layer in builds for layer in c) and not all(layer in c for layer in builds):
+        raise fl.FeatureError('bad_request', who)             # a build swap names both build layers, never one
     return dict(c)
 
 
@@ -1437,7 +1453,7 @@ def shape_now(who, recs):
 # BODY SLIDERS reset (resetsliders-164, Discord svelchris999/s1lentvv/v1.ant "can i make lucia from bodybuilder back to
 # normal"): once the body is over-buffed players want the character's default body back. The save keeps no copy of the
 # body as it was before the first slider edit (the 'size'/restore copy a single apply hands back is the page's, not
-# written into the save), so there is no offline way to undo only Save Garage's slider edits back to the player's
+# written into the save), so there is no offline way to undo only SaveForge's slider edits back to the player's
 # original shape. Reset instead takes every body-slider control back to its base: it removes every kit on a slider
 # layer (SLIDER_LAYERS) from the look records, the body-shape kits the sliders don't offer (non-opt kits on a slider
 # layer) too, one control per layer. The build (layer 1e047664) and the body layers the sliders don't govern stay, so
@@ -2096,13 +2112,13 @@ def _cache_seq(entries, zone, after, src, gone=()):
 
 # ---------------------------------------------------------------- EXPERIMENTAL first-zone redraw (vickiredraw2-164)
 # THE FIRST-ZONE REDRAW (OFF BY DEFAULT; module docstring, EXPERIMENTAL FIRST-ZONE REDRAW)
-# The game reads a look's hair colour and body shape from the FIRST render-cache zone (entries 0..11). Save Garage's
+# The game reads a look's hair colour and body shape from the FIRST render-cache zone (entries 0..11). SaveForge's
 # normal write never touches that zone: entries 0..11 are save-specific and partly game-owned (the leading entries a
 # genuinely game-drawn save holds, e.g. the confirmed Vicki save SARC0007's 7e57da41 / bc3515b9, are game-state the
 # game produced and cannot be reconstructed offline), so a fresh apply leaves the hair-colour entry 103632d5 past the
 # first zone and the game can draw black hair (todo_164/vickifix.md, vicki-dari.md). This flag is a SAFE, holes-only
 # experiment: for a confirmed look it may copy the look's own hair-colour and body/shape render-cache entries - the
-# EXACT bytes the confirmed game-drawn save holds in its first zone and Save Garage already produces for the look
+# EXACT bytes the confirmed game-drawn save holds in its first zone and SaveForge already produces for the look
 # (every entry below is in ALL_CACHE byte-for-byte equal to SARC0007's first-zone entry, verified in
 # tests/test_vickiredraw2_164.py) - into the EMPTY (hole) slots of the FIRST zone ONLY. HARD INVARIANTS (all proved by
 # that test): it NEVER overwrites a non-empty first-zone slot (it writes only where the slot is EMPTY_ENTRY, and
@@ -2656,7 +2672,7 @@ def hashes_out(who, kits, p, groups, worn=False):
 def slot_wearable(who, kit):
     """Whether a piece of a look's outfit is one a saved-outfit slot of the player keeps (1.60.0, npcslot, GitHub #312):
     a catalogue wardrobe item for this character (items.ITEMS layer 4 with its code: the clothes the player buys and
-    owns), one Save Garage can give (not items.OWNER_ONLY). Any other piece is the other character's own (its ped data
+    owns), one SaveForge can give (not items.OWNER_ONLY). Any other piece is the other character's own (its ped data
     only: research/npcreskin/01-decode.md "none (NPC-only)"); in a saved outfit such pieces haven't stayed on a player,
     and a PS5 player found the slot empty in the game (1.59.3, Jason's Finalchapter boss and guard outfits). The look
     itself (the swap, and a confirmed look's clothes in the outfit she wears) is a different write and does work."""
@@ -2809,6 +2825,9 @@ def read(b, lazy=False):
                 # resetsliders-164: any body-slider control kit present (the opt kits shape_now names and the body-shape
                 # kits a slider layer holds that the sliders don't offer), so the page can offer Reset to default
                 c['shapeAny'] = any(SHAPE_LAYER.get(k) in SLIDER_LAYERS for _, _, kits in recs if kits for k, _ in kits)
+                if who in BUILD_PICKS:            # SaveForge: whether the first record holds the bodybuilder build
+                    first = next((kits for _, _, kits in recs if kits), None) or []
+                    c['build'] = 'bodybuilder' if any(k == 'dbae3055' for k, _ in first) else 'other'
                 c['lookTattoos'] = look_tattoos(who, recs)
                 c['now'] = now(who, recs) or ('own' if not any(_PRESET_KITS.get(k) and k not in C.OWN[who]
                                                                for _, _, kits in recs for k, _ in kits) else 'mixed')
@@ -2853,7 +2872,7 @@ def read(b, lazy=False):
 
 def look_tattoos(who, recs):
     """The tattoos a look of another character put on the player (1.60.x, tattooclear; mzoe8466 on Discord, 12 Dec 2026:
-    after an NPC swap Lucia had the look's tattoo and nothing in Save Garage took it off): the kits of the 'tattoo' role
+    after an NPC swap Lucia had the look's tattoo and nothing in SaveForge took it off): the kits of the 'tattoo' role
     (ROLES: the looks' own tattoos, none of them a parlour or catalogue tattoo) in the character's look records that
     aren't the character's own (C.OWN), sorted. The Tattoos list and the Remove button never see them (tattoos.read
     lists the parlours' and the catalogue's tattoos and the rows at the tattoo slot); putting the own look back takes
@@ -3061,7 +3080,7 @@ def apply(b, choice):
             if bare:
                 log[-1]['noDrawing'] = bare
                 log[-1]['note'] = ('%s: %s went into the outfit %s wears without the game\'s drawing data for %s, because '
-                                   'Save Garage has none for %s. The game may not show %s.' % (
+                                   'SaveForge has none for %s. The game may not show %s.' % (
                                        label, ', '.join('0x%s' % k for k in bare), P.NAME[who],
                                        'it' if len(bare) == 1 else 'them', 'that hash' if len(bare) == 1 else 'those hashes',
                                        'it' if len(bare) == 1 else 'them'))

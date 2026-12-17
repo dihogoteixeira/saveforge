@@ -1,0 +1,11 @@
+# The data folder: the GarlicSaves sign-in, the PS5 pairing, every save backup and the 3D model cache.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: saveforge-data
+  namespace: saveforge
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi

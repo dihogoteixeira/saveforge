@@ -158,7 +158,7 @@ class Unlock(unittest.TestCase):
         self.assertEqual(unlocked(out), set(COUNTER))
 
     def test_a_save_with_the_medals_but_not_the_cheats(self):
-        """The #366 save: every course gold and the counters at 42 (Save Garage's gold before 1.60.0), the cheats
+        """The #366 save: every course gold and the counters at 42 (SaveForge's gold before 1.60.0), the cheats
         locked. Complete on the line, or Apply again, unlocks them; nothing else changes."""
         b = gold_before_160(cheat_save(0, NONE))
         self.assertEqual(synth.stats_of(b).value('shootingrangegoldmedals', 0, ST), 42)
@@ -277,7 +277,7 @@ class Page(unittest.TestCase):
     EN = ['The range cheats come with the medals: Max Ammo at 25 bronze, Infinite Ammo at 25 silver and No Reload at 25 gold medals, unlocked the way the game unlocks them.',
           '{0} of {1} range cheats unlocked in this save.',
           'This save’s medals have earned more of them: Complete or Apply again unlocks them.',
-          'Range cheats not unlocked: the save’s cheat list isn’t in the layout Save Garage knows']
+          'Range cheats not unlocked: the save’s cheat list isn’t in the layout SaveForge knows']
 
     def test_on_the_ranges_control(self):
         self.assertIn("const RC_WITH = '%s';" % self.EN[0], JS)

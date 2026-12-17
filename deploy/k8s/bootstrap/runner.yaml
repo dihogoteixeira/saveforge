@@ -1,0 +1,139 @@
+# The GitHub Actions runner that deploys SaveForge, applied ONCE by hand (kubectl apply -k deploy/k8s/bootstrap), as the
+# sncr-suite-hml runner is. It can only touch the saveforge namespace, and its hooks refuse any job that isn't the
+# Deploy workflow (deploy.yml) on main.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: saveforge-deployer
+  namespace: saveforge
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: saveforge-deployer
+  namespace: saveforge
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, services, persistentvolumeclaims]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events, endpoints]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch, create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: saveforge-deployer
+  namespace: saveforge
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: saveforge-deployer}
+subjects:
+  - {kind: ServiceAccount, name: saveforge-deployer, namespace: saveforge}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: saveforge-runner-hooks
+  namespace: saveforge
+data:
+  job-iniciado.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    set -f
+    esperado="${GITHUB_REPOSITORY:-}/.github/workflows/deploy.yml@"
+    ref="${GITHUB_WORKFLOW_REF:-}"
+    if [[ -z "${GITHUB_REPOSITORY:-}" || "$ref" != "$esperado"* ]]; then
+      echo "::error::o runner de deploy só aceita o workflow Deploy (deploy.yml); recebido: ${ref:-vazio}"
+      exit 1
+    fi
+    ref="${ref#"$esperado"}"
+    refOk=""
+    for permitido in $REFS_PERMITIDOS; do
+      # shellcheck disable=SC2053
+      if [[ "$ref" == $permitido ]]; then refOk=1; fi
+    done
+    if [[ -z "$refOk" ]]; then
+      echo "::error::a ref $ref não pode usar o runner de deploy (permitidas: $REFS_PERMITIDOS)"
+      exit 1
+    fi
+  job-terminado.sh: |
+    #!/bin/bash
+    # Nada do job fica para o próximo: checkout, temporários e ferramentas baixadas.
+    rm -rf "${GITHUB_WORKSPACE:?}" "${RUNNER_TEMP:?}"/* 2>/dev/null || true
+    if [[ -n "${RUNNER_TOOL_CACHE:-}" ]]; then rm -rf "${RUNNER_TOOL_CACHE:?}"/* 2>/dev/null || true; fi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: saveforge-runner-state
+  namespace: saveforge
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 100Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: saveforge-runner
+  namespace: saveforge
+  labels: {app: saveforge-runner}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: saveforge-runner}
+  template:
+    metadata:
+      labels: {app: saveforge-runner}
+    spec:
+      serviceAccountName: saveforge-deployer
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: runner
+          image: ghcr.io/actions/actions-runner:2.338.0
+          command:
+            - bash
+            - -ec
+            - |
+              cd /home/runner
+              files=".runner .credentials .credentials_rsaparams"
+              for f in $files; do if [ -f "/state/$f" ]; then cp "/state/$f" .; fi; done
+              if [ ! -f .runner ]; then
+                if [ -z "$RUNNER_TOKEN" ]; then echo "sem registro salvo e sem token de registro"; exit 1; fi
+                ./config.sh --unattended --replace --url "$RUNNER_URL" --token "$RUNNER_TOKEN" \
+                  --name "$RUNNER_NAME" --labels "$RUNNER_LABELS" --work _work
+                for f in $files; do cp "$f" /state/; done
+              fi
+              exec ./run.sh
+          env:
+            - {name: RUNNER_URL, value: https://github.com/dihogoteixeira/saveforge}
+            - {name: RUNNER_NAME, value: saveforge-runner}
+            - {name: RUNNER_LABELS, value: saveforge-deploy}
+            - {name: ACTIONS_RUNNER_HOOK_JOB_STARTED, value: /hooks/job-iniciado.sh}
+            - {name: ACTIONS_RUNNER_HOOK_JOB_COMPLETED, value: /hooks/job-terminado.sh}
+            - {name: REFS_PERMITIDOS, value: refs/heads/main}
+            - name: RUNNER_TOKEN
+              valueFrom:
+                secretKeyRef: {name: saveforge-runner-registration, key: token, optional: true}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: state, mountPath: /state}
+            - {name: hooks, mountPath: /hooks}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: state
+          persistentVolumeClaim: {claimName: saveforge-runner-state}
+        - name: hooks
+          configMap: {name: saveforge-runner-hooks, defaultMode: 0555}

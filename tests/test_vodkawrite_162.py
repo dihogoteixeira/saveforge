@@ -1,9 +1,9 @@
 """vodkawrite-162 (Discord thread 1581954378477211700, sentinel_lyons, Windows): saving changes into VODKA's save folder
-"didn't apply", the next open said only "Error code: bad_slot", and only running Save Garage as administrator wrote
+"didn't apply", the next open said only "Error code: bad_slot", and only running SaveForge as administrator wrote
 the save. A write VODKA's folder refuses now says why, with the folder (vodka_write_denied, _readonly, _locked, ...),
 VODKA's own files stay exactly as they were, the folder made for the try is taken out again, a version is reported
 written only once it reads back as the save and as the list shows it, and a VODKA save that doesn't read says what is
-wrong with it and where Save Garage's copy is (vodka_unreadable).
+wrong with it and where SaveForge's copy is (vodka_unreadable).
 
 Every VODKA folder here is synthetic (test_vodka_161's helpers: made-up key values, made-up saves), no game data."""
 import pathlib
@@ -152,7 +152,7 @@ class Refused(unittest.TestCase):
 
 
 class Verified(unittest.TestCase):
-    """Never reported written unless it reads back; a version Save Garage wrote can't be the next open's problem."""
+    """Never reported written unless it reads back; a version SaveForge wrote can't be the next open's problem."""
     setUp, edited = T161.Write.__dict__['setUp'], T161.Write.__dict__['edited']
 
     def test_a_written_version_reads_and_lists_as_the_save(self):
@@ -177,7 +177,7 @@ class Verified(unittest.TestCase):
                 self.assertRaises(V.VodkaError) as e:
             V.write_slot(self.data, self.rel, 'SARC0003', self.edited(), self.backups, is_running=False)
         self.assertEqual(e.exception.code, 'xbox_verify_failed')
-        self.assertFalse((c / 'v4' / 'manifest').exists())                          # torn: VODKA and Save Garage skip it
+        self.assertFalse((c / 'v4' / 'manifest').exists())                          # torn: VODKA and SaveForge skip it
         self.assertEqual(V.current(c)['number'], 3)
         self.assertEqual(V.read_slot(self.data, self.rel, 'SARC0003')[0], self.a3)
 
@@ -254,7 +254,7 @@ class Api(unittest.TestCase):
         self.assertEqual(r['vodka']['why'], 'platform_header_mismatch')
         self.assertEqual(r['vodka']['folder'], str(newest))
         kept = pathlib.Path(r['vodka']['backup'])
-        self.assertEqual(kept, pathlib.Path(out['backup']) / c.name / 'v3')        # the version Save Garage replaced
+        self.assertEqual(kept, pathlib.Path(out['backup']) / c.name / 'v3')        # the version SaveForge replaced
         self.assertEqual((kept / '0').read_bytes(), self.a3)
 
     def test_a_save_whose_files_do_not_read_says_so(self):
@@ -318,10 +318,10 @@ console.log(JSON.stringify({
         self.assertIn('D:\\v\\v4.new', out['left'])
         self.assertIn('What’s wrong with it:</span> <span>mismatch</span>', out['bad'])
         self.assertIn('The version that doesn’t read:</span> <code dir="ltr" data-no-i18n>D:\\v\\v4</code>', out['bad'])
-        self.assertIn('A copy Save Garage kept of this save:</span> <code dir="ltr" data-no-i18n>C:\\sg\\b\\v3</code>', out['bad'])
+        self.assertIn('A copy SaveForge kept of this save:</span> <code dir="ltr" data-no-i18n>C:\\sg\\b\\v3</code>', out['bad'])
         self.assertNotIn('D:\\data', out['bad'])
         self.assertIn('<span>damaged</span>', out['odd'])
-        self.assertNotIn('A copy Save Garage kept', out['odd'])
+        self.assertNotIn('A copy SaveForge kept', out['odd'])
         self.assertIn('The folder to delete:</span> <code dir="ltr" data-no-i18n>D:\\v\\v4</code>', out['gone'])
         self.assertEqual(out['none'], '')
 

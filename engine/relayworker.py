@@ -1,13 +1,13 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Save Garage's official key relay: a stand-in for GarlicSaves' transfer-key service when it is overloaded, hosted at
+"""SaveForge's official key relay: a stand-in for GarlicSaves' transfer-key service when it is overloaded, hosted at
 savegarage.dev and backed by a worker console the maintainer runs. Keys only: a request carries the two 16-byte
 handshake values the Data Transfer session made and nothing else, and the answer is the 40-byte key material. No save,
 account ID or sign-in ever goes to it, so it is a drop-in for Garlic.derive alone, used by OracleRelay as a failover.
 
-It is for official Save Garage releases: each request is signed with a per-release token that only official builds
+It is for official SaveForge releases: each request is signed with a per-release token that only official builds
 carry (ship.sh writes it into the release from the maintainer's own file; it is never in the source tree, so a build
 from source or a fork has no token and the relay refuses it). The token keeps the maintainer's console from being used
-by anything but official Save Garage. HMAC-SHA256 over the request bytes and a timestamp; the server checks the token
+by anything but official SaveForge. HMAC-SHA256 over the request bytes and a timestamp; the server checks the token
 and a short time window. Uses curl, as garlic.py does, because Cloudflare blocks Python's own HTTP fingerprint.
 """
 import hashlib
@@ -65,12 +65,12 @@ def _signer(token, signer):
 
 class KeyServiceUnavailable(garlic.Unavailable):
     """HTTP 5xx from the key relay (/relay/keys): its worker is down or busy (503), or the web server in front of it
-    answered with its own error (FRONT_STATUSES). An Unavailable, so the next key service is asked; named as Save Garage's
+    answered with its own error (FRONT_STATUSES). An Unavailable, so the next key service is asked; named as SaveForge's
     key service, never as GarlicSaves."""
 
     def __init__(self, status):
         self.status = status
-        garlic.GarlicError.__init__(self, "Save Garage's key service is unavailable (HTTP %d%s)"
+        garlic.GarlicError.__init__(self, "SaveForge's key service is unavailable (HTTP %d%s)"
                                     % (status, ' from the web server' if status in FRONT_STATUSES else ''))
 
 
@@ -78,7 +78,7 @@ class RelayWorker:
     """Derives transfer keys through the official relay. Its interface is the subset of Garlic that OracleRelay uses for
     failover: derive(client_hex, server_hex, ...) -> 40 bytes, plus check(). Needs a token (official build), else every
     call raises garlic.NotSignedIn and nothing is sent."""
-    SERVICE = 'the Save Garage relay'
+    SERVICE = 'the SaveForge relay'
     CONNECT_TIMEOUT = 8
     KEY_TIMEOUT = 20
     # 1.61.0: after the web server in front of the relay answered with its own error (FRONT_STATUSES), the keys are asked
@@ -168,7 +168,7 @@ class RelayWorker:
             return {'ok': False, 'error': type(e).__name__}
 
 
-# ---------------------------------------------------------------- Save Garage's backup service for the save crypto
+# ---------------------------------------------------------------- SaveForge's backup service for the save crypto
 # When GarlicSaves can't decrypt, encrypt or re-sign a save (busy, down or unreachable), or the job has waited three
 # minutes in its queue, an official build can have the same job done by savegarage.dev's relay instead (POST
 # /relay/crypt), which runs it on the maintainer's worker console.
@@ -197,7 +197,7 @@ def crypt_message(op, name, account, when, digest):
 
 
 class BackupError(garlic.GarlicError):
-    """Save Garage's backup service turned the request down or couldn't finish it. Its text is fixed words, the HTTP
+    """SaveForge's backup service turned the request down or couldn't finish it. Its text is fixed words, the HTTP
     status and the relay's one-word reason only (and, for BackupClockError, how far off this computer's clock is). The
     page names the 401 and the 403 from these words (ui/app.js pbCode: backup_clock, backup_refused)."""
 
@@ -273,7 +273,7 @@ class BackupUnavailable(BackupError, garlic.Unavailable):
     after_free = False
 
     def __init__(self, status, why='unavailable', retry_after=None):
-        garlic.GarlicError.__init__(self, "Save Garage's backup service is %s (HTTP %d)" % (why, status))
+        garlic.GarlicError.__init__(self, "SaveForge's backup service is %s (HTTP %d)" % (why, status))
         self.status, self.retry_after = status, retry_after
 
 
@@ -283,7 +283,7 @@ class BackupBusy(BackupUnavailable):
     words for it are the same, and a free wait asks again later."""
 
     def __init__(self, retry_after=None):
-        garlic.GarlicError.__init__(self, "Save Garage's backup service is busy (its status said so, nothing was sent)")
+        garlic.GarlicError.__init__(self, "SaveForge's backup service is busy (its status said so, nothing was sent)")
         self.status, self.retry_after = 503, retry_after
 
 
@@ -321,7 +321,7 @@ class RelayCrypto:
     localworker.LocalWorker and garlic.Garlic, so garlic.FailoverGarlic can use it as its fallback. Needs the official
     build's relay token; without it every call raises garlic.NotSignedIn and nothing is sent. Uses curl, as garlic.py
     does; the headers (the account ID among them) go to curl on its standard input, never on its command line."""
-    SERVICE = "Save Garage's backup service"
+    SERVICE = "SaveForge's backup service"
     STOPPABLE = True                # its jobs take stop= (a threading.Event): set, the request is cut at once
     STATUS_TIMEOUT = 5
     CONNECT_TIMEOUT = 10
@@ -339,7 +339,7 @@ class RelayCrypto:
     # 1.62.0 (backoff-162, see garlic.Backoff): before each save is sent, the service's status is asked (place); while it
     # shows no free place nothing is sent, and it is asked again after BUSY_EVERY seconds, then twice that each time, up
     # to BUSY_EVERY_MAX, each gap stretched by up to JITTER of itself. A busy answer to a save that was sent (a status
-    # that can't be read, or another copy of Save Garage was quicker) waits its Retry-After, or the backoff's gap when
+    # that can't be read, or another copy of SaveForge was quicker) waits its Retry-After, or the backoff's gap when
     # that is longer. A Retry-After of up to BUSY_WAIT seconds is waited out within the request (it was 60, and a longer
     # one ended the try at once); a longer one ends this try, and FailoverGarlic's free wait waits it out in full.
     BUSY_WAIT = 600                 # the longest Retry-After waited out within one request
@@ -561,17 +561,17 @@ class RelayCrypto:
                     raise BackupBusy(least or None)
                 wait = max(backoff.next(), least)
                 if on_status:
-                    on_status("Save Garage's backup service is busy, checking again in %d s" % math.ceil(wait))
+                    on_status("SaveForge's backup service is busy, checking again in %d s" % math.ceil(wait))
                 self._pause(wait, stop)
                 continue
             if place == 'free':
                 backoff.reset()
             if on_status:
-                on_status("sent to Save Garage's backup service")
+                on_status("sent to SaveForge's backup service")
             status, headers, body = self._post(op, src, ctype, name, account, digest, dest, stop)
             if status == 200:
                 if on_status:
-                    on_status("done by Save Garage's backup service")
+                    on_status("done by SaveForge's backup service")
                 return
             try:
                 os.remove(dest)
@@ -584,7 +584,7 @@ class RelayCrypto:
                 if busy < tries and wait <= self.BUSY_WAIT:
                     wait = max(wait, backoff.next())
                     if on_status:
-                        on_status("Save Garage's backup service is busy, checking again in %d s" % math.ceil(wait))
+                        on_status("SaveForge's backup service is busy, checking again in %d s" % math.ceil(wait))
                     self._pause(wait, stop)
                     continue
                 e = self._error(status, code.decode('ascii'), headers.get('date'))
@@ -596,7 +596,7 @@ class RelayCrypto:
                     wait = front_waits[fronts]
                     fronts += 1
                     if on_status:
-                        on_status("Save Garage's backup service couldn't be reached (HTTP %d from the web server), "
+                        on_status("SaveForge's backup service couldn't be reached (HTTP %d from the web server), "
                                   'trying again in %d s' % (status, wait))
                     self._pause(wait, stop)
                     continue
@@ -627,7 +627,7 @@ class RelayCrypto:
         if status == 401:                       # the request's time was outside the relay's window: this computer's clock
             return clock_error(date)
         if status == 403:                       # the token: a build from source, or a release older than the previous one
-            return BackupRefused("backup service: it doesn't take requests from this copy of Save Garage, which isn't an "
+            return BackupRefused("backup service: it doesn't take requests from this copy of SaveForge, which isn't an "
                                  'official release or is too old (HTTP 403)')
         return BackupError('backup service: refused the request (HTTP %d%s)' % (status, ', ' + code if code else ''))
 
@@ -688,7 +688,7 @@ class RelayCrypto:
 # and headers and exits with a send or receive error (garlic.CUT_EXITS: 16, 55, 56, 92), as GarlicSaves' cut answers did
 # (garlic.cut_answer, 1.59.4). That read as "no answer at all", so a busy backup ended the job as GarlicSaves unreachable
 # instead of being tried again in 30 s. Such an answer is now used as it is, and noted for Show details.
-CUT_USED = "curl exit %d after Save Garage's backup service answered HTTP %d before taking the whole request, used"
+CUT_USED = "curl exit %d after SaveForge's backup service answered HTTP %d before taking the whole request, used"
 
 
 def cut_answer(returncode, out, body_file=None):
@@ -765,7 +765,7 @@ POOL_KEYS_URL = os.environ.get('SAVEGARAGE_POOL_KEYS_URL') or POOL_BASE + '/rela
 POOL_CRYPT_URL = os.environ.get('SAVEGARAGE_POOL_CRYPT_URL') or POOL_BASE + '/relay/crypt'
 POOL_STATUS_URL = os.environ.get('SAVEGARAGE_POOL_STATUS_URL')     # else PoolCrypto.status_url derives it from the crypt URL
 # How the UI names the pool. "A community console" is the honest, player-facing fact (03-admin.md: a volunteer console).
-POOL_SERVICE = 'a community console in the Save Garage pool'
+POOL_SERVICE = 'a community console in the SaveForge pool'
 
 
 class PoolWorker(RelayWorker):

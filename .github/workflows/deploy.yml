@@ -1,0 +1,56 @@
+name: Deploy
+
+# Every push to main builds the image (GitHub's runners, pushed to GHCR) and deploys it to the home cluster through the
+# runner that lives there (deploy/k8s/bootstrap). The runner's hooks refuse any other workflow or branch.
+on:
+  push:
+    branches: [main]
+    paths: ['engine/**', 'ui/**', 'vendor/**', 'requirements.txt', 'Dockerfile', '.dockerignore', 'deploy/k8s/app/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/saveforge
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: [self-hosted, saveforge-deploy]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Apply the manifests with this commit's image
+        run: |
+          sed -i "s#ghcr.io/dihogoteixeira/saveforge:latest#${IMAGE}:${GITHUB_SHA}#" deploy/k8s/app/deployment.yaml
+          kubectl apply -k deploy/k8s/app
+          kubectl -n saveforge rollout status deployment/saveforge --timeout=180s
+          kubectl -n saveforge rollout status deployment/cloudflared --timeout=120s

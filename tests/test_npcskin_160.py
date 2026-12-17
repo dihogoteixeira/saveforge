@@ -76,7 +76,7 @@ def vars_of(model):
 
 
 class Data(unittest.TestCase):
-    """What the generated looks of the report write for skin, against the confirmed Mandy look (Save Garage's tables)."""
+    """What the generated looks of the report write for skin, against the confirmed Mandy look (SaveForge's tables)."""
 
     def test_reported_looks_offered(self):
         for pid in REPORTED:

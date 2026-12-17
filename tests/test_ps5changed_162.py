@@ -2,12 +2,12 @@
 """ps5changed-162 (GitHub #445, wilksyae): players play GTA VI on the PS5 during a long decrypt wait.
 
   * A PS5 send-back can't tell that the game saved after the download. Unlike Xbox (xbox_cloud_changed, from the
-    cloud's own list), on a send-back the PS5 only asks Save Garage for its catalogue, the save files and their headers
+    cloud's own list), on a send-back the PS5 only asks SaveForge for its catalogue, the save files and their headers
     (vendor/poc/dt_source.py serve_data: 0xB2 types 1, 2 and 3, 0xB5 registry reads) and sends nothing about the save it
     holds now. So the waiting and decrypting cards and the Send back step say not to play GTA VI on the PS5 until the
     edited save is back, and Send back says when the download was made (state.snapshot.date). No step to tick.
-  * "You can close Save Garage" on a waiting card read as "nothing to lose by closing": closing gives up the place in
-    the wait. Waiting cards say so (the Save Garage line keeps it 5 minutes, saveline.RESUME_FOR); failure cards, which
+  * "You can close SaveForge" on a waiting card read as "nothing to lose by closing": closing gives up the place in
+    the wait. Waiting cards say so (the SaveForge line keeps it 5 minutes, saveline.RESUME_FOR); failure cards, which
     wait on nothing, keep the old line. All in 14 languages."""
 import json
 import pathlib
@@ -24,10 +24,10 @@ sys.path[:0] = [str(ROOT / 'engine'), str(ROOT / 'vendor')]
 
 JS = (ROOT / 'ui' / 'app.js').read_text('utf-8')
 LANGS = ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'zh-CN', 'zh-TW')
-CLOSE = 'You can close Save Garage. Your PS5 save is untouched, and your download stays on this PC.'
-CLOSE_WAIT = ('You can close Save Garage safely, nothing is lost: your PS5 save is untouched and your download stays on '
+CLOSE = 'You can close SaveForge. Your PS5 save is untouched, and your download stays on this PC.'
+CLOSE_WAIT = ('You can close SaveForge safely, nothing is lost: your PS5 save is untouched and your download stays on '
               'this PC. But you’ll lose your place in the wait and have to start it again.')
-CLOSE_LINE = ('You can close Save Garage safely, nothing is lost: your PS5 save is untouched and your download stays on '
+CLOSE_LINE = ('You can close SaveForge safely, nothing is lost: your PS5 save is untouched and your download stays on '
               'this PC. Your place in the line is kept for {0} minutes after you close it, then you have to start the wait '
               'again.')
 NO_PLAY = ('Don’t play GTA VI on the PS5 until your edited save is back: anything you save in the game meanwhile gets '
@@ -106,7 +106,7 @@ console.log(JSON.stringify(out));""")
         import saveline
         self.assertEqual(saveline.RESUME_FOR, 300)          # 5 minutes, as the line's own card says too
         self.assertIn('  const LINE_KEEPS = 5; ', JS)
-        self.assertIn('Your place is kept, even if you restart Save Garage within 5 minutes.', JS)
+        self.assertIn('Your place is kept, even if you restart SaveForge within 5 minutes.', JS)
 
     def test_a_failure_card_keeps_the_old_line(self):
         for k in ('decryptFailed', 'saveFailed'):
@@ -180,7 +180,7 @@ console.log(JSON.stringify(out));""")
 
 
 class Ps5SaysNothing(unittest.TestCase):
-    """Why there is no PS5 check like xbox_cloud_changed: on a send-back the PS5 asks, Save Garage answers."""
+    """Why there is no PS5 check like xbox_cloud_changed: on a send-back the PS5 asks, SaveForge answers."""
 
     def test_the_send_tool_only_answers_requests(self):
         src = (ROOT / 'vendor' / 'poc' / 'dt_source.py').read_text('utf-8')
@@ -201,7 +201,7 @@ class Words(unittest.TestCase):
                 self.assertNotIn('—', d[k], (code, k))
                 self.assertNotIn('–', d[k], (code, k))
                 self.assertEqual(sorted(re.findall(r'\{\d\}', k)), sorted(re.findall(r'\{\d\}', d[k])), (code, k))
-                for name in ('Save Garage', 'PS5', 'GTA VI'):
+                for name in ('SaveForge', 'PS5', 'GTA VI'):
                     self.assertLessEqual(name in k, name in d[k], (code, name, k))
             self.assertTrue(d.get(CLOSE), code)                 # the failure cards' line stays translated
         self.assertEqual(len(list((ROOT / 'ui' / 'i18n').glob('*.json'))), 15)

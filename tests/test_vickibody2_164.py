@@ -3,9 +3,9 @@ dari.anis and others, GitHub #400/#424).
 
 New tester diagnosis: the Vicki NPC-swap look seemed to load a Mandy-like FULL body (fuller thighs/rear) instead of
 Vicki's slim shape, and her body tattoos "cut off at the body", suggesting the look-builder confused Mandy and Vicki.
-Driven offline against the confirmed, genuinely game-drawn full-body Vicki save (saves/SARC0007), a fresh Save Garage
+Driven offline against the confirmed, genuinely game-drawn full-body Vicki save (saves/SARC0007), a fresh SaveForge
 Vicki apply over a clean own save was proved to write Vicki's own body shape, byte-identical in resolution to SARC0007
-and DISJOINT from Mandy's distinctive shape kits. So Save Garage is NOT writing Mandy's body; the base-record body-shape
+and DISJOINT from Mandy's distinctive shape kits. So SaveForge is NOT writing Mandy's body; the base-record body-shape
 write is correct. The wrong body / tattoo cut-off a tester can see in game is the render-cache FIRST-ZONE draw limit
 (todo_164/vickifix.md, vicki-dari.md), addressed experimentally by the off-by-default first-zone redraw
 (todo_164/vickiredraw2.md, charlooks.REDRAW_ZONE1), which needs a PS5 A/B - not a change to a correct write.

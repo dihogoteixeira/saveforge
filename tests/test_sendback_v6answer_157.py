@@ -312,7 +312,7 @@ class ThePage(unittest.TestCase):
         'This PS5 wants the save over IPv6, and this computer has no main IPv6 address.',
         'The PS5 connected over IPv4, then asked for the newer kind of answer, which sends the save over IPv6. On this '
         'network this computer has only a link-local IPv6 address, and the PS5 is not reaching it.',
-        'Save Garage also gave it the older IPv4 answer. PS5s that ask for the newer answer usually turn that down '
+        'SaveForge also gave it the older IPv4 answer. PS5s that ask for the newer answer usually turn that down '
         '(NW-102265-6).',
         'Send over IPv4 rarely helps here: PS5s that ask for the newer answer usually turn the IPv4 answer down '
         '(NW-102265-6).',

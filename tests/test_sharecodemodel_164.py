@@ -39,7 +39,7 @@ STRINGS = (
 
 
 def a_stock_model():
-    """A model Save Garage has a stock build for, with a readable label: the car dict of exactly that stock build."""
+    """A model SaveForge has a stock build for, with a readable label: the car dict of exactly that stock build."""
     for mh in sorted(gs.STOCK):
         if mh in g.MODELS and vs._base(mh, vs.BASE_STOCK, 0):
             words = vs._base(mh, vs.BASE_STOCK, 0)

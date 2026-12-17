@@ -1045,7 +1045,7 @@ export async function createMap3d(host, opts = {}) {
     if (i.dataset.act === 'import' && i.files?.[0]) {
       const s = importFound(await i.files[0].text(), PL), note = $('.lm3-pnote');
       i.value = '';
-      if (!s) { note.textContent = t('That file isn’t map progress from Save Garage.'); return; }
+      if (!s) { note.textContent = t('That file isn’t map progress from SaveForge.'); return; }
       for (const id of s) found.add(id);
       saveFound(); updateStates(); tree();
       note.textContent = t('{0} found places loaded.', s.size);

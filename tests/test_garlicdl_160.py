@@ -9,7 +9,7 @@ curlshim), or once its tries together have run RESULT_TIMEOUT seconds. A stall's
 in. Cancel ends a download at once. It is not resumed (GarlicSaves' result endpoint isn't known to take a Range request).
 
 Each case runs against a fake GarlicSaves on 127.0.0.1, through the computer's curl (skipped when there is none) and
-through curlshim (Save Garage for Android and iPhone), with the limits scaled down to seconds. Nothing goes to a network."""
+through curlshim (SaveForge for Android and iPhone), with the limits scaled down to seconds. Nothing goes to a network."""
 import http.server
 import os
 import shutil

@@ -5,7 +5,7 @@
 // sizes). Light goes on <html> as data-theme="light" and a larger size as data-text-size="125" ... "200"; Dark and 100%
 // set nothing, so the page looks exactly as it did before unless something is chosen. The choices are kept in this
 // browser's localStorage, as the language and the colour-vision set are (save-garage-theme, save-garage-text-size).
-// Reset to default forgets both. Only Save Garage's own colours change: game colours (paint, liveries, clothing and
+// Reset to default forgets both. Only SaveForge's own colours change: game colours (paint, liveries, clothing and
 // hair swatches, the 3D models, the map art) are drawn from the game's own values, which the light theme doesn't touch.
 // A colour theme for Dark (Original, Midnight, Ocean, Sunset, Lavender, Midnight Tropical, or Custom colours) goes on
 // <html> as data-palette="midnight" ... "custom" (ui/themes.css holds the palettes); Original sets nothing. Custom's
@@ -26,7 +26,7 @@
   var PALETTE_NAMES = {'original': 'Original', 'midnight': 'Midnight', 'ocean': 'Ocean', 'sunset': 'Sunset', 'lavender': 'Lavender',
     'midnight-tropical': 'Midnight Tropical', 'custom': 'Custom'};
   var PALETTE_DESCS = {
-    'original': 'Save Garage’s own night colours, unchanged.',
+    'original': 'SaveForge’s own night colours, unchanged.',
     'midnight': 'Near-black and graphite, with cool silver highlights.',
     'ocean': 'Deep navy with turquoise and mint.',
     'sunset': 'Dusky purple with coral and orange.',
@@ -46,7 +46,7 @@
   var SHAPES = ['#35c26d', '#f6d732', '#f3413c', '#ff689b'];
   var THEME_NAMES = {'dark': 'Dark', 'light': 'Light', 'system': 'System'};
   var THEME_DESCS = {
-    'dark': 'The standard Save Garage look, with night colours.',
+    'dark': 'The standard SaveForge look, with night colours.',
     'light': 'Off-white backgrounds and dark text, for bright rooms.',
     'system': 'Follows your system’s light or dark setting.'
   };
@@ -233,7 +233,7 @@
     if (lightQuery.addEventListener) lightQuery.addEventListener('change', onSystem);
     else if (lightQuery.addListener) lightQuery.addListener(onSystem);
   }
-  // another tab of Save Garage changed it
+  // another tab of SaveForge changed it
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY || e.key === SIZE_KEY || e.key === PALETTE_KEY || e.key === CUSTOM_KEY || e.key === null) apply();
   });

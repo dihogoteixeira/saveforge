@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """1.63.0 (failoverbusy-162; GitHub #463): the backup-first race could strand a save on GarlicSaves alone.
 
-When Save Garage sends a job to the backup first (right after it did one for a backed-up GarlicSaves queue), the backup
+When SaveForge sends a job to the backup first (right after it did one for a backed-up GarlicSaves queue), the backup
 starts as an early hedge before GarlicSaves' own try. If that hedge comes back busy before GarlicSaves' try has started,
 the finished hedge is left in the race. GarlicSaves then starts, is rate-limited on a free account with the free queue
 closed, and waits out its limit without ending. Before this fix the free-wait rescue and the re-hedge were both gated on
@@ -35,7 +35,7 @@ class IdleThenBusy:
     it does the job. Records each try's time and the busy_tries it was asked with (1 for a hedge or a free-wait try)."""
     BUSY_TRIES = 4
     STOPPABLE = True
-    SERVICE = "Save Garage's backup service"
+    SERVICE = "SaveForge's backup service"
 
     def __init__(self, frees=math.inf, delay=0.02):
         self.frees, self.delay, self.t0 = frees, delay, time.monotonic()
@@ -53,7 +53,7 @@ class IdleThenBusy:
             self.most = max(self.most, self.active)
         try:
             if on_status:
-                on_status("Save Garage's backup service is busy, trying again in 30 s")
+                on_status("SaveForge's backup service is busy, trying again in 30 s")
             if stop is not None and stop.wait(self.delay):
                 raise garlic.Cancelled()
             if time.monotonic() - self.t0 >= self.frees:

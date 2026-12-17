@@ -85,7 +85,7 @@ class KeyRefusedWait(gd.Folder):
         self.assertNotIn('back', self.phases())
         wait = next(str(e) for p, e in self.events if p == 'wait')
         self.assertIn('GarlicSaves turned down the sign-in for this encrypt (HTTP 403)', wait)
-        self.assertIn("Save Garage's backup service is busy", wait)
+        self.assertIn("SaveForge's backup service is busy", wait)
 
     def test_garlicsaves_refusal_ends_it_once_the_queue_wait_setting_is_used_up(self):
         backup = fw.BusyBackup()
@@ -129,7 +129,7 @@ class KeyRefusedWait(gd.Folder):
 
 
 class Page(unittest.TestCase):
-    STEP = ('If signing in again doesn’t help, keep Save Garage’s backup service on (Sign in step, Advanced options) and '
+    STEP = ('If signing in again doesn’t help, keep SaveForge’s backup service on (Sign in step, Advanced options) and '
             'try again. GarlicSaves may be refusing your account right now.')
 
     def test_the_words_in_14_languages(self):
@@ -145,7 +145,7 @@ class Page(unittest.TestCase):
                 with self.subTest(lang=p.stem, key=k[:30]):
                     self.assertTrue(d.get(k))
                     self.assertIn('GarlicSaves', d[k])
-                    self.assertIn('Save Garage', d[k])
+                    self.assertIn('SaveForge', d[k])
                     self.assertNotIn(chr(0x2014), d[k])
                     self.assertNotIn(chr(0x2013), d[k])
 

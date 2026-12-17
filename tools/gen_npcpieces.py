@@ -5,7 +5,7 @@ Outfit editor. Writes engine/npcpiecedata.py; engine/npcpieces.py reads it and h
     python3 -I tools/gen_npcpieces.py [--kits <outfit-kits.json>] [--vars <dir> ...] [--check]
 
 WHICH CODES
-  Every garment of an outfit of a look Save Garage offers for another character (charlooks.PRESETS: the 37 hand-made
+  Every garment of an outfit of a look SaveForge offers for another character (charlooks.PRESETS: the 37 hand-made
   looks of charlooksdata.py and the 1,271 of charlooksnpc.py, the 'outfit' of each; Lucia's and Jason's own story looks
   left out), and every garment of the story cast's outfits in the wardrobe research's outfit-kits.json (models cs_*,
   appearance False: clothes, not faces or hair). A look's face, hair and body kits are never pieces here.

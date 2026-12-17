@@ -211,14 +211,14 @@ class Card(unittest.TestCase):
             self.assertEqual(p['fix'], {'act': 'upload', 'label': 'Send again'}, name)
             self.assertIn('Error code: send_permission', p['raw'])
             self.assertIn('bind refused on port TCP 1005', p['raw'])
-        self.assertEqual(out['win/port']['title'], 'Windows blocked Save Garage’s send tool')
-        self.assertEqual(out['mac/port']['title'], 'This computer blocked Save Garage’s send tool')
-        self.assertIn('Windows refused Save Garage’s send tool access to network port 1005.', out['win/port']['why'])
-        self.assertIn('Windows refused Save Garage’s send tool access to a file in its data folder.', out['win/file']['why'])
+        self.assertEqual(out['win/port']['title'], 'Windows blocked SaveForge’s send tool')
+        self.assertEqual(out['mac/port']['title'], 'This computer blocked SaveForge’s send tool')
+        self.assertIn('Windows refused SaveForge’s send tool access to network port 1005.', out['win/port']['why'])
+        self.assertIn('Windows refused SaveForge’s send tool access to a file in its data folder.', out['win/file']['why'])
         self.assertIn('a network port or a file it needs', out['win/unknown']['why'])
         self.assertIn('a network port or a file it needs', out['win/none']['why'])
         win_port = json.dumps(out['win/port']['steps'])
-        for words in ('Close every other copy of Save Garage, then restart the PC.', 'may be using port 1005', 'reserved the port',
+        for words in ('Close every other copy of SaveForge, then restart the PC.', 'may be using port 1005', 'reserved the port',
                       'Hyper-V, WSL and Docker', 'Windows NAT service'):
             self.assertIn(words, win_port)
         win_file = json.dumps(out['win/file']['steps'])

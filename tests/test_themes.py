@@ -15,7 +15,7 @@ for the Dark theme (Midnight, Ocean, Sunset, Lavender, Midnight Tropical, Custom
 - the choice is kept across restarts, ignores stored values that aren't a choice, follows other tabs, and Reset to
   default forgets it; the dialog's new parts work with the keyboard and screen readers, in every language the page offers.
 
-The browser part runs tests/themes_browser.mjs in headless Chromium (Playwright for Node) against Save Garage's own
+The browser part runs tests/themes_browser.mjs in headless Chromium (Playwright for Node) against SaveForge's own
 server and tests/fixtures/themes_fixture.html (a synthetic UI with made-up stand-ins for game colours, no save, no
 account); it is skipped where Node or Playwright isn't installed. Set SG_SHOTS to a folder to keep its screenshots."""
 import functools
@@ -437,7 +437,7 @@ class Custom(unittest.TestCase):
 TEXTS = [
     'Colour theme', 'Original', 'Midnight', 'Ocean', 'Sunset', 'Lavender', 'Midnight Tropical', 'Custom', 'Custom colours',
     'Background', 'Cards and panels', 'Accent',
-    'Save Garage’s own night colours, unchanged.',
+    'SaveForge’s own night colours, unchanged.',
     'Near-black and graphite, with cool silver highlights.',
     'Deep navy with turquoise and mint.',
     'Dusky purple with coral and orange.',
@@ -463,8 +463,8 @@ class Words(unittest.TestCase):
                 with self.subTest(lang=code, text=t[:30]):
                     self.assertTrue(d.get(t), 'missing')
                     self.assertNotIn('—', d[t])
-                    if 'Save Garage' in t:
-                        self.assertIn('Save Garage', d[t])
+                    if 'SaveForge' in t:
+                        self.assertIn('SaveForge', d[t])
 
     def test_names_go_through_esc(self):
         self.assertIn('esc(PALETTE_NAMES[v])', JS)

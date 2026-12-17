@@ -34,13 +34,13 @@ OUT = 'target="_blank" rel="noopener noreferrer"'
 DESKTOP = pathlib.Path('/home/helm/projects/gta-6-save/desktop')
 WORDS = ('discord community server chat help chat live help support forum ask a question talk to people join invite link '
          'feature requests idea ideas suggest status down outage not working share outfits cars saves updates news')
-NEW = ('Join Discord', 'Community', 'Join the Save Garage Discord',
-       'The Save Garage community: get help, share outfits, cars and saves, ask for features, and see updates and the live status channel.',
+NEW = ('Join Discord', 'Community', 'Join the SaveForge Discord',
+       'The SaveForge community: get help, share outfits, cars and saves, ask for features, and see updates and the live status channel.',
        'Join the Discord', 'Opens in your browser.', 'Where to go', 'Need help?',
        'Post in the support channels: this one for the app itself, or the one for your topic, like cars or outfits. Say what you tried and what you see.',
        'Have an idea?', 'Ask for a feature there, and see what others have asked for.', 'Is something down?',
-       'The status channel shows live whether GarlicSaves and Save Garage’s own services are up.', 'Stay safe.',
-       'Save Garage staff never DM you first asking for money or logins, and never ask you to paste commands. Anyone who does isn’t staff: don’t reply, and tell a moderator.',
+       'The status channel shows live whether GarlicSaves and SaveForge’s own services are up.', 'Stay safe.',
+       'SaveForge staff never DM you first asking for money or logins, and never ask you to paste commands. Anyone who does isn’t staff: don’t reply, and tell a moderator.',
        'Ask for help on Discord', WORDS)
 
 
@@ -182,12 +182,12 @@ class Page(unittest.TestCase):
 
     def test_what_the_page_says(self):
         p = self.r['page']
-        self.assertIn('<h1 id="dc-h">Join the Save Garage Discord</h1>', p)
-        self.assertIn('The Save Garage community: get help, share outfits, cars and saves, ask for features, and see updates and the live status channel.', p)
+        self.assertIn('<h1 id="dc-h">Join the SaveForge Discord</h1>', p)
+        self.assertIn('The SaveForge community: get help, share outfits, cars and saves, ask for features, and see updates and the live status channel.', p)
         for h, chan in (('Need help?', '#general-support'), ('Have an idea?', '#feature-requests'), ('Is something down?', '#service-status')):
             self.assertRegex(p, rf'<h3>{re.escape(h)}</h3><p class="dc-chan" data-no-i18n>{re.escape(chan)}</p><p>')
         self.assertEqual(p.count('<li class="dc-place">'), 3)
-        self.assertIn('<div class="callout danger dc-safe"><strong>Stay safe.</strong> <span>Save Garage staff never DM you first asking for money or logins, and never ask you to paste commands.', p)
+        self.assertIn('<div class="callout danger dc-safe"><strong>Stay safe.</strong> <span>SaveForge staff never DM you first asking for money or logins, and never ask you to paste commands.', p)
         self.assertIn('data-act="go" data-view="back">Continue', p)
         self.assertNotIn('—', p)
         self.assertNotIn('–', p)
@@ -274,7 +274,7 @@ class Words(unittest.TestCase):
                 self.assertTrue(v, (c, k[:40]))
                 self.assertNotIn('—', v, c)
                 self.assertNotIn('–', v, c)
-                for name in ('Save Garage', 'GarlicSaves', 'Discord'):
+                for name in ('SaveForge', 'GarlicSaves', 'Discord'):
                     if name in k:
                         self.assertIn(name, v, (c, name, k[:40]))
             self.assertIn('discord', I18N[c][WORDS].split(), c)           # "discord" typed as it is still finds it
@@ -301,7 +301,7 @@ class Desktop(unittest.TestCase):
     """target=_blank, as the Join the Discord link is, goes to the system browser in both desktop apps."""
 
     def test_windows_hands_new_windows_and_other_sites_to_the_browser(self):
-        f = DESKTOP / 'windows' / 'src' / 'SaveGarage.Desktop' / 'WebHost.cs'
+        f = DESKTOP / 'windows' / 'src' / 'SaveForge.Desktop' / 'WebHost.cs'
         if not f.is_file():
             self.skipTest('no Windows app source')
         src = f.read_text(encoding='utf-8')

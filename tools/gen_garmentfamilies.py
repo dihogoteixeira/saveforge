@@ -7,7 +7,7 @@ reads this table.
     python3 -I tools/gen_garmentfamilies.py --web3d <web3d dir> --hashdb <gta6-hash-database> --catalog <catalog_sp.zmt>
         [--fingers <fingers.json>] [--thumbs <thumbs dir>] [--check]
 
---web3d    Save Garage's own 3D export (manifest.json): per item its character, drawable (garment model file) and the
+--web3d    SaveForge's own 3D export (manifest.json): per item its character, drawable (garment model file) and the
            colour the game gives it (preset_rgb: the shop swatch of data.rpf/data/dynamic_art/shop_swatches.zmt, or the
            garment preset of pedgarmentpresets_v2) and colour_tag (the colour word of the game's outfit data)
 --hashdb   a checkout of NotHGM/gta6-hash-database (MIT): the drawable names (only rows with the game-files source),
@@ -139,7 +139,7 @@ def hashdb_drawables(root):
 
 
 def internal_names(manifest):
-    """{item: internal name} of every name Save Garage holds, each joaat-checked."""
+    """{item: internal name} of every name SaveForge holds, each joaat-checked."""
     cand = {}
     for g in manifest.get('garments', []):
         n = (g.get('hash_db') or {}).get('name')
@@ -181,7 +181,7 @@ def build(web3d, hashdb, catalog, fingers=None, thumbs=None):
             items[e['id']] = WHO[e['c']]
     for h, e in entry.items():
         items.setdefault(h, e['character'])
-    # and every other garment Save Garage knows: the pieces of the bundled and story outfits, the names found by
+    # and every other garment SaveForge knows: the pieces of the bundled and story outfits, the names found by
     # hashing and the tested ones (garments.build), each alone or with its model's others where its name gives the model
     def garment(h):                                               # not a bare kind word, not a hair kit
         lab = GN.LABELS.get(h)
@@ -293,9 +293,9 @@ FAMILIES: key -> [who, model, type, style, name, words, items]. key: '<L|J>:<mod
   digits) or null; name the game's English name of the style or null; words what the mesh is ('fingerless', 'long
   sleeves', 'short sleeves', 'sleeveless'); items its variants in the game's colour order.
 VARIANTS: item -> [key, colour, colour from, rgb, rgb from, looks]. colour from: 'game' (the game's name of this variant),
-  'tag' (the game's colour word for it in its outfit data) or 'derived' (Save Garage's nearest colour word to its
+  'tag' (the game's colour word for it in its outfit data) or 'derived' (SaveForge's nearest colour word to its
   colour). rgb '#rrggbb' or null; rgb from 'swatch' (the game's shop swatch), 'preset' (the game's garment preset),
-  'thumb' or 'derived' (worked out from its picture or its name). looks: Save Garage's nearest colour word to the rgb
+  'thumb' or 'derived' (worked out from its picture or its name). looks: SaveForge's nearest colour word to the rgb
   (derived, for the search: "white gloves" finds a glove the game calls khaki that looks off-white), or null.
 """
 '''

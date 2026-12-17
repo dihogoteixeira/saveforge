@@ -8,7 +8,7 @@ Since 1.60.0:
     and Experimental on, Add says so (gaAddBlock 'parkpick') and the player can still pick a parking spot by hand (Add a
     car here, a pick's Spot list, the Police & emergency Garage list);
   * wherever a car goes to an outside parking spot, a warning says ScooterBrothers can't deliver from there, naming the
-    place: its name where Save Garage knows one, else "a story safehouse" where garagedata.py says it is one (5c9c70e7
+    place: its name where SaveForge knows one, else "a story safehouse" where garagedata.py says it is one (5c9c70e7
     has no known name), else Garage or Property and its id;
   * the review line says "outside parking".
 The page's real gaPlan, gaSpotFor, gaTarget, gaAddBlock, gaBlockNote, gpResolveSpot, gaAdd, gaSpotSelect and the
@@ -35,7 +35,7 @@ KEYS = ['This car goes to the outside parking of {0}.',
         'ScooterBrothers can’t deliver cars from there, and they may not show up.',
         'Free a spot inside a garage (or use Replace) to keep it callable.',
         'The only free spots left are outside parking.',
-        'Save Garage doesn’t put a car there by itself.',
+        'SaveForge doesn’t put a car there by itself.',
         'Free a spot inside a garage, or give a garage under Garages and properties. To put a car in the parking anyway, '
         'pick its spot with Add a car here under Your garages.']
 
@@ -149,7 +149,7 @@ class Page(unittest.TestCase):
         n = self.out['note']
         self.assertIn('The only free spots left are outside parking.', n)
         self.assertIn('ScooterBrothers can’t deliver cars from there, and they may not show up.', n)
-        self.assertIn('Save Garage doesn’t put a car there by itself.', n)
+        self.assertIn('SaveForge doesn’t put a car there by itself.', n)
         self.assertIn(KEYS[6], n)
         self.assertIn('data-sub="mine"', n)
 

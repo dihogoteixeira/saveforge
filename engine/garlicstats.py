@@ -3,7 +3,7 @@
 
 The page asks for them (GET /api/garlic/stats, docs/API.md) only while a GarlicSaves job waits or is slow, or while a
 GarlicSaves problem card is up, so it can say what GarlicSaves is doing right now ("free queue closed, 12 waiting, 21
-workers online") and not call GarlicSaves down while its workers are online. About a thousand people run Save Garage at
+workers online") and not call GarlicSaves down while its workers are online. About a thousand people run SaveForge at
 once, so this asks GarlicSaves as little as it can:
 
   * an answer is kept CACHE_FOR seconds, and every request in that time gets it;

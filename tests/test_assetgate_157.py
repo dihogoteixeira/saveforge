@@ -305,7 +305,7 @@ class Page(unittest.TestCase):
         words = self.gate_words()
         self.assertEqual(set(words), {'no_token', 'refused', 'clock', 'ok', 'other'})
         self.assertTrue(set(G.STATES) - {'no_token', 'refused', 'clock'} <= {'busy', 'unavailable', 'network'})  # 'other'
-        help_ = re.search(r"para\('(The models are for official Save Garage releases:[^']*)'\)", JS).group(1)
+        help_ = re.search(r"para\('(The models are for official SaveForge releases:[^']*)'\)", JS).group(1)
         for text in list(words.values()) + [help_]:
             self.assertNotIn('\u2014', text)
             for code, d in LANGS.items():

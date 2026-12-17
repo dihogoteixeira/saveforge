@@ -24,13 +24,13 @@ _last = {'at': 0.0, 'root': None, 'problems': [], 'said': None}
 
 SITE = ('https://savegarage.dev', 'savegarage.dev')
 RELEASES = ('https://github.com/NotHGM/save-garage/releases', 'github.com/NotHGM/save-garage/releases')
-TITLE = 'Save Garage’s page didn’t load completely'
+TITLE = 'SaveForge’s page didn’t load completely'
 LEAD = 'Some of the page’s files didn’t load, so it can’t be shown. Nothing on your PS5 or in your saves was changed.'
 REASON = 'Reason:'
 FIX = 'To fix it:'
-STEPS = ('Close Save Garage completely and start it again.',
+STEPS = ('Close SaveForge completely and start it again.',
          'If it keeps happening, download the latest installer or zip and install it over this copy. Your saves and settings stay.',
-         'Check that your antivirus didn’t quarantine or block files in the Save Garage folder. If it did, restore them or allow Save Garage, then install it again.')
+         'Check that your antivirus didn’t quarantine or block files in the SaveForge folder. If it did, restore them or allow SaveForge, then install it again.')
 RELOAD = 'Reload'
 RTL = {'ar'}
 
@@ -140,7 +140,7 @@ def page(found, accept='', ui_dir=None):
                     for i, s in enumerate(STEPS))
     return ('<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">'
-            '<title>Save Garage</title></head>'
+            '<title>SaveForge</title></head>'
             '<body style="margin:0;padding:24px 16px;background:#100f27;color:#f8f0e8;'
             'font:16px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,&quot;Noto Sans&quot;,Arial,sans-serif">'
             '<main role="alert" data-page-check style="max-width:44rem;margin:0 auto;padding:20px 24px;'

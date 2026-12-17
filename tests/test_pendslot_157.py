@@ -60,7 +60,7 @@ def cash_edit(slot, value):
 class Engine(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.data = Path(self.tmp.name) / 'SaveGarage'
+        self.data = Path(self.tmp.name) / 'SaveForge'
         self.sess, slots = download(self.data)
         for n in (M4, M1):                                       # decrypted: opened on the page
             slots = [app.read_slot(n, self.sess / 'dec' / n) if s['file'] == n else s for s in slots]
@@ -195,7 +195,7 @@ class Page(unittest.TestCase):
     """The reported flow in a browser (headless Chromium) on the real engine's server and page."""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.data = Path(self.tmp.name) / 'SaveGarage'
+        self.data = Path(self.tmp.name) / 'SaveForge'
         self.sess, slots = download(self.data)
         self.patched = []
         sess = self.sess

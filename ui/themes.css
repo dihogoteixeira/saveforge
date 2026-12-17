@@ -2,7 +2,7 @@
 /* Colour themes (ui/appearance.js): optional palettes for the Dark theme, picked under "Colour theme" in the Display
    dialog. ui/appearance.js puts the choice on <html> as data-palette="midnight" | "ocean" | "sunset" | "lavender" |
    "midnight-tropical" | "custom". Original sets no attribute, so nothing in this file changes the page unless a colour
-   theme is chosen: Save Garage's night colours stay the default, exactly as they were.
+   theme is chosen: SaveForge's night colours stay the default, exactly as they were.
 
    How it works: each palette remaps tokens.css's primitives (the night surfaces, the three sunset stops, the accent as
    text, the text on accent fills, the focus ring). tokens.css's semantic roles (--sg-bg, --sg-surface-*, --sg-sunset,
@@ -88,7 +88,7 @@
 }
 
 /* Midnight Tropical: an original, abstract pattern of fronds and leaves in faint silver lines over the page (drawn for
-   Save Garage, not taken from any game). At 11% it stays a texture: the brightest line pixel is still 4.5:1 or more
+   SaveForge, not taken from any game). At 11% it stays a texture: the brightest line pixel is still 4.5:1 or more
    under the faintest words (tests/test_themes.py). Cards, panels and the art keep their own backgrounds over it. */
 :root:where([data-palette="midnight-tropical"]:not([data-theme="light"], [data-cv="high-contrast"])),
 .ap-preview[data-palette-preview="midnight-tropical"] {

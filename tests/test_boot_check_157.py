@@ -108,8 +108,8 @@ class CardWords(unittest.TestCase):
 
     def test_the_windows_hint_names_the_tray_menu(self):
         # winstart-157: desktop/windows MainForm.TrayMenu has "Open in your browser"; WebHost catches sg-app://browser
-        # in a window whose user agent ends with SaveGarage/<version>
-        self.assertIn('right-click the Save Garage icon by the clock and choose Open in your browser', BOOT)
+        # in a window whose user agent ends with SaveForge/<version>
+        self.assertIn('right-click the SaveForge icon by the clock and choose Open in your browser', BOOT)
         self.assertIn('function inWinApp()', BOOT)
 
 

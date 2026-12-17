@@ -1,11 +1,11 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Garage, WHEEL/PART EDIT KEEPS BULLETPROOF (Discord, red.john666): a player saw a car's bulletproofing drop from
 five parts to three (the run-flat tyre armour layer lost) after changing the WHEEL kit, and reapplying Make
-Bulletproof in Save Garage restored all five. The drop is GAME-SIDE: when the wheels change in game the game drops the
+Bulletproof in SaveForge restored all five. The drop is GAME-SIDE: when the wheels change in game the game drops the
 run-flat tyre armour (both tyre grade words, the "tyres" layer, five parts to three), and reapplying the protection in
-Save Garage writes the tyre armour words back.
+SaveForge writes the tyre armour words back.
 
-Save Garage's own part/wheel write does NOT drop a protection word: an armour word (glass b8f23806, tyres 814a5969 and
+SaveForge's own part/wheel write does NOT drop a protection word: an armour word (glass b8f23806, tyres 814a5969 and
 701436fd, body f9951ee2 and 06f8b9a9) is never an option of any mod slot (nor in gmods.LOOSE_SLOT), so _car_mods never
 attributes one to a slot and a wheel/part edit (_mod_changes, _swap_changes) only ever swaps the edited slot's own word,
 leaving the record's protection words exactly as they were. These tests pin that: a wheel edit (rims, wheel size, a
@@ -79,7 +79,7 @@ class WheelEditKeepsProtection(unittest.TestCase):
 
                     out, log = self._edit(src, set_)
                     after = words_of(out)
-                    # Save Garage dropped no armour word: the wheel edit kept the full stack.
+                    # SaveForge dropped no armour word: the wheel edit kept the full stack.
                     self.assertEqual(armour(after), armour(FULL))
                     self.assertFalse(set(armour(before)) - set(armour(after)))
                     view2, = g.read(out)['vehicles']

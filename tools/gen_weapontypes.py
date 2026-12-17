@@ -70,7 +70,7 @@ def _gamenames():
 
 
 def _names():
-    """{weapon hash: weaponspec name} for every weapon whose name Save Garage knows."""
+    """{weapon hash: weaponspec name} for every weapon whose name SaveForge knows."""
     out = {money.joaat(n): n for n in itemnames.ITEM_NAMES if n.startswith('weaponspec_')}
     for who in ('lucia', 'jason'):
         for spec in (*gundata.LUCIA, *gundata.JASON, *gundata.EXPERIMENTAL[who], *gundata.NOT_OFFERED[who]):

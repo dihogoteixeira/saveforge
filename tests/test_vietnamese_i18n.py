@@ -27,7 +27,7 @@ class Vietnamese(unittest.TestCase):
     def test_startup_fallback_uses_vietnamese_for_vi_vn(self):
         page = pagecheck.page(['app.js (missing)'], 'vi-VN,vi;q=0.9,en;q=0.8', UI)
         self.assertIn('<html lang="vi" dir="ltr">', page)
-        self.assertIn('Trang Save Garage chưa tải xong', page)
+        self.assertIn('Trang SaveForge chưa tải xong', page)
         self.assertIn('app.js (missing)', page)
 
     @unittest.skipUnless(shutil.which('node'), 'Node is needed to test the language picker')

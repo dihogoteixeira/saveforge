@@ -1,8 +1,8 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""1.62.0 (Discord, biggestcomet41, thread 1581460278581796996, a 100% Ultimate Edition save): Save Garage listed an
+"""1.62.0 (Discord, biggestcomet41, thread 1581460278581796996, a 100% Ultimate Edition save): SaveForge listed an
 "Ocean Beach garage" with two spots that the game doesn't show (Ocean Beach's garages are Thompson Court, Shore Court
 and Atlantic Court), cars added there never appeared, the real Thompson Court showed only as "Garage 72254fb4", and a
-vehicle parked as a ScooterBrothers call said its record "doesn't look the way Save Garage expects" when its parts
+vehicle parked as a ScooterBrothers call said its record "doesn't look the way SaveForge expects" when its parts
 couldn't be changed (garage.py NOT_IN_GAME and the vehicles' callOnly; ui/app.js).
 
   * 72254fb4 (property_ocean_beach_garage_int_lok_4, the story's garage_02) is named Thompson Court Garage;
@@ -11,7 +11,7 @@ couldn't be changed (garage.py NOT_IN_GAME and the vehicles' callOnly; ui/app.js
     a save that has it keeps it, and it can still be taken back out (Remove a garage);
   * a ScooterBrothers call reads callOnly, and the page says why its parts can't be changed, and asks before a call
     is taken off a vehicle the game only keeps as a call.
-Synthetic saves for the mechanics; the owner's edited save SARC0009 (given 1d285cdb by Save Garage), when present."""
+Synthetic saves for the mechanics; the owner's edited save SARC0009 (given 1d285cdb by SaveForge), when present."""
 import json
 import os
 import shutil
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / 'ui' / 'app.js'
 OCEAN, THOMPSON, SHORE, ATLANTIC = 0x1d285cdb, 0x72254fb4, 0x82398b06, 0x25797657
 LAZER, BANSHEE = 0xb39b0ae6, 0xc1e908d2
-EDITED = '/home/helm/projects/gta-6-save/saves/SARC0009'     # a played save Save Garage gave 1d285cdb (and three more)
+EDITED = '/home/helm/projects/gta-6-save/saves/SARC0009'     # a played save SaveForge gave 1d285cdb (and three more)
 
 
 def base_save():
@@ -245,7 +245,7 @@ class Page(unittest.TestCase):
         self.assertIn('parked as a ScooterBrothers call', why)
         self.assertIn('players report the game then removes it when the save loads', why)
         self.assertIn('won’t be written', fix)
-        self.assertIn('doesn’t look the way Save Garage expects', self.out['layout'][0])
+        self.assertIn('doesn’t look the way SaveForge expects', self.out['layout'][0])
 
     def test_call_off_warns_and_asks(self):
         self.assertIn('Players report the game removes such a vehicle when the save loads', self.out['callOff'])

@@ -68,7 +68,7 @@ GROUP = {'head': 'face', 'eyes': 'face', 'eyecaps': 'face', 'teeth': 'face', 'br
          'hair': 'hair', 'haircolour': 'hair',
          'hands': 'body', 'feet': 'body', 'build': 'body', 'shape': 'body', 'tattoo': 'body'}
 KEPT = re.compile(r'(_fp$|_fp_|^scextrahiddenpoly|^bodyhair|^leghair|^chesthair)')
-# Who the offered characters are in the story (the game's display name is kept; these are Save Garage's words)
+# Who the offered characters are in the story (the game's display name is kept; these are SaveForge's words)
 # Characters offered though their set has no display name (and the name the page gives them)
 NAMED = {'cs_jason_old': 'Older Jason'}
 ABOUT = {

@@ -10,18 +10,18 @@ lucia now == 'vicki': it carries Vicki's body-shape kits (4f23a9d1/dd500b66/1da9
 but its look records hold NO Light Blonde colour kit 18661102 and NO bun 49ac91c5, its render cache has NO bun entry at
 all, and it still keeps Lucia's own upper-body skin c4a50ff5 (which the 1.63.0 vicki1to1 fix drops). That is why its
 hair does not draw her own two-tone: the imported save is a partial/old Vicki, a data gap in the file she was given,
-not what Save Garage's current Vicki writes.
+not what SaveForge's current Vicki writes.
 
-This pins that reapplying Save Garage's current Vicki over such a save REPAIRS the hair colour, and does so without
+This pins that reapplying SaveForge's current Vicki over such a save REPAIRS the hair colour, and does so without
 touching the render cache's first zone (entries 0..CACHE_A-1, the game's own resolved entries, which this imported save
 holds NO look entries in, so the lookredraw-163 render-cache limit does not bite here):
   * before: now == 'vicki', no 18661102, no bun kit, no bun cache entry, Lucia's own skin c4a50ff5 kept;
   * after a Vicki apply: 18661102 and the bun 49ac91c5 are in the records, the bun's render-cache entry carries its own
     tint 0 (the magenta/black two-tone; 1.64.0 vickihair revert, HAIR_TINT now empty), Lucia's own skin c4a50ff5 is
-    dropped, the first cache zone is byte-for-byte the same (no stale entries of Save Garage's making), the save still
+    dropped, the first cache zone is byte-for-byte the same (no stale entries of SaveForge's making), the save still
     reads as Vicki, and a second apply is a no-op.
 
-The imported file has no bun entry at all (a data gap), so its hair does not draw Vicki's own two-tone; Save Garage's
+The imported file has no bun entry at all (a data gap), so its hair does not draw Vicki's own two-tone; SaveForge's
 Vicki writes her bun with its magenta/black two-tone (tint 0) and keeps 18661102 in the records as the confirmed save
 holds it. Whether a repaired save then draws the colour in-game over an ALREADY game-drawn save is the lookredraw-163
 render-cache limit and needs a PS5 A/B; this save is not that case (its first zone holds no look entries).
@@ -101,7 +101,7 @@ class VickiHairImport(unittest.TestCase):
         self.assertEqual([k for k in _zone1(self.b) if k in L.ALL_CACHE], [])
 
     def test_apply_repairs_hair_without_touching_first_zone(self):
-        """Reapplying Save Garage's Vicki writes the bun (its magenta/black two-tone at tint 0), keeps the Light Blonde
+        """Reapplying SaveForge's Vicki writes the bun (its magenta/black two-tone at tint 0), keeps the Light Blonde
         kit in the records, drops Lucia's own skin, and leaves the render cache's first zone byte-for-byte unchanged."""
         before = _zone1(self.b)
         out, log = _apply(self.b)
@@ -111,7 +111,7 @@ class VickiHairImport(unittest.TestCase):
         self.assertIn(BUN, u)
         self.assertEqual(_bun_tint(out), '0')
         self.assertNotIn(LUCIA_SKIN, u)
-        self.assertEqual(_zone1(out), before, 'Save Garage must not touch the first cache zone')
+        self.assertEqual(_zone1(out), before, 'SaveForge must not touch the first cache zone')
         self.assertEqual(L.read(out)['characters']['lucia'].get('now'), 'vicki')
 
     def test_second_apply_is_noop(self):

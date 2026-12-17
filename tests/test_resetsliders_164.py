@@ -3,7 +3,7 @@
 normal", s1lentvv, v1.ant): once the body is over-buffed players want the character's default body back.
 
 The save keeps no copy of the body as it was before the first slider edit (the 'size'/restore copy a single apply hands
-back is the page's, not written into the save), so there is no offline way to undo only Save Garage's slider edits back
+back is the page's, not written into the save), so there is no offline way to undo only SaveForge's slider edits back
 to the player's original shape. Reset instead takes every body-slider control back to its base: it removes every kit on
 a slider layer from the look records, the body-shape kits the sliders don't offer (non-opt kits on a slider layer) too.
 The build (layer 1e047664) and the body layers the sliders don't govern stay, so the body is the base the character's

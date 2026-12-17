@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Garage, WHEEL EDIT KEEPS BULLETPROOF (Discord, red.john666; todo_164): a car bulletproofed in Save Garage loses its
+"""Garage, WHEEL EDIT KEEPS BULLETPROOF (Discord, red.john666; todo_164): a car bulletproofed in SaveForge loses its
 run-flat tyre armour layer when its WHEEL kit is changed in game (the game drops it; test_wheelproof_160 pins that Save
 Garage's own wheel/part write never drops a protection word). The quality-of-life fix is read-only detection plus a
 message: a car that kept its bulletproof glass and body armour but has no run-flat tyre armour (the signature of an

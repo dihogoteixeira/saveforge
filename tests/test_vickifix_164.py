@@ -2,7 +2,7 @@
 dari did a fresh download + apply and still saw three things: (1) a stray Mandy tattoo, (2) black hair, (3) Vicki's own
 tattoos (the designs she posted) not coming through. She confirmed "mesh is apart of the file".
 
-This pins what Save Garage's Vicki look writes against the confirmed, genuinely game-drawn Vicki save (saves/SARC0007,
+This pins what SaveForge's Vicki look writes against the confirmed, genuinely game-drawn Vicki save (saves/SARC0007,
 lucia now == 'vicki') and nails each of the three to its real cause, so none is mistaken for a dropped/leaked kit:
 
   (1) STRAY MANDY TAT - the make-up decals bdee046e / a28df068 are NOT a leak: the confirmed game-drawn Vicki save
@@ -173,7 +173,7 @@ class VickiFix(unittest.TestCase):
 
     def test_hair_colour_entry_needs_first_zone_ps5(self):
         """Documents the NEEDS-PS5-A/B boundary: in the confirmed save the hair-colour cache entry 103632d5 is in the
-        first zone (entries 0..11); a fresh Save Garage apply cannot place it there (the first zone is never rewritten
+        first zone (entries 0..11); a fresh SaveForge apply cannot place it there (the first zone is never rewritten
         blind), so it lands past the first zone. This is why the colour can still draw black on a fresh apply."""
         ids7 = cache_ids(SARC0007.read_bytes())
         self.assertIn('103632d5', ids7)

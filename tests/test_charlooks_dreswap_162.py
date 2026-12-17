@@ -2,7 +2,7 @@
 
 Discord, 1.60.x/1.61.0: asapd4 (thread 1581830294435139798, "it just changes my jason's hair and removes his beard,
 doesn't change him to dre") and nuttinginher (thread 1581861546202505277, "it's just jason but bald"). Three players
-saw the look on 1.59.x (charlooks.PLAYER_CONFIRMED, testedflips-160), and what Save Garage writes for it hasn't
+saw the look on 1.59.x (charlooks.PLAYER_CONFIRMED, testedflips-160), and what SaveForge writes for it hasn't
 changed since: the same bytes as 1.59.5 on the synthetic Jason save, every part, with his head, eyes, brows, lashes
 and hair worn and cached. The game drew the hair and took the beard off (both written with the face and hair parts)
 but kept Jason's face. By the testedflips rule (no report of the look failing since) Dre'Quan goes back to

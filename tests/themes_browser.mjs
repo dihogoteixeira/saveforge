@@ -1,6 +1,6 @@
 // Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 // The colour themes (ui/themes.css and the Colour theme group of the Display dialog, ui/appearance.js) in a real browser
-// (headless Chromium, Playwright), for tests/test_themes.py, which starts Save Garage's own server for the page and a
+// (headless Chromium, Playwright), for tests/test_themes.py, which starts SaveForge's own server for the page and a
 // plain one for the synthetic fixture (tests/fixtures/themes_fixture.html), runs this, and checks what it prints: one
 // JSON object of measurements.
 //   node tests/themes_browser.mjs <app url> <fixture url> [<folder for screenshots>]

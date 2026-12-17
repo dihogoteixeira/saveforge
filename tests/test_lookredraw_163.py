@@ -2,7 +2,7 @@
 dari.anis and "a lot of us": the Vicki look "still shows no tattoos / her own skin / own black hair" when applied over
 an already-edited save).
 
-The cause is the render cache's FIRST zone (entries 0..CACHE_A-1). Save Garage writes only the second zone
+The cause is the render cache's FIRST zone (entries 0..CACHE_A-1). SaveForge writes only the second zone
 (CACHE_A.. ) and the overflow past entry 22; it never touches the first zone, because those are the game's own
 resolved render entries (the NPC-swap render limit). A clean game-written OWN save carries no look entries in the first
 zone, so a fresh-download apply works in one pass and the game, on load, resolves the look and (on its re-save) moves
@@ -12,8 +12,8 @@ the overflow but leaves those first-zone entries in place, so the game keeps dra
 hair colour and the new look does not fully take.
 
 This pins:
-  * over a save Save Garage edited but the game has NOT yet drawn, a reapply writes exactly what a fresh apply writes
-    (no stale entries of Save Garage's own making; cache_for drops every look entry and rebuilds) - the invariant any
+  * over a save SaveForge edited but the game has NOT yet drawn, a reapply writes exactly what a fresh apply writes
+    (no stale entries of SaveForge's own making; cache_for drops every look entry and rebuilds) - the invariant any
     fix MUST keep;
   * over a GAME-DRAWN look save, the previous look's first-zone entries survive a cross-look apply, and the result
     differs from a fresh-download apply - the known limit. If a future change clears or rebuilds the first zone this
@@ -59,7 +59,7 @@ def own_saves():
 @unittest.skipUnless(any(os.path.exists(p) for p in OWN), 'game-written saves not on this machine')
 class ReapplyOverEdited(unittest.TestCase):
     def test_reapply_over_sg_edited_equals_fresh(self):
-        """Over a save Save Garage edited (not yet drawn in-game), applying another look writes byte-for-byte what a
+        """Over a save SaveForge edited (not yet drawn in-game), applying another look writes byte-for-byte what a
         fresh apply writes: no stale render-cache entries of the previous look survive."""
         for p in own_saves():
             b = p.read_bytes()
@@ -92,7 +92,7 @@ class GameDrawnFirstZone(unittest.TestCase):
         before = zone1_looks(b)
         mv, _ = go(b, 'lucia', 'mandy')
         after = zone1_looks(mv)
-        self.assertEqual(before, after, 'Save Garage must not touch the first zone')
+        self.assertEqual(before, after, 'SaveForge must not touch the first zone')
         self.assertTrue(after)
         worn_now = {k for k, _ in (L.worn_state(looks(mv), 'lucia')['kits'][1] or [])}
         self.assertTrue(set(after) - worn_now, 'stale first-zone entries are the previous look, not the new one')

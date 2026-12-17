@@ -1,5 +1,5 @@
 """ownps5-162 (GitHub #435, 1.61.0): on Sign in, Use my own jailbroken PS5, a choice changed after a Save (When to use
-it, the address or a port) kept "Saved." on screen while Save Garage went on using the saved setting, so the form
+it, the address or a port) kept "Saved." on screen while SaveForge went on using the saved setting, so the form
 showed "Use it first" while the status line said the PS5 steps in when GarlicSaves is busy. Now a field changed after
 a Save takes "Saved." away and says it isn't saved yet, until Save; the status line stays the saved setting's; and the
 note that without the key file the PS5 gives the transfer keys only sits right under When to use it."""
@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JS = (ROOT / 'ui' / 'app.js').read_text('utf-8')
 LANGS = ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'zh-CN', 'zh-TW')
-UNSAVED = 'Not saved yet. Save Garage keeps using the setting shown above until you press Save.'
+UNSAVED = 'Not saved yet. SaveForge keeps using the setting shown above until you press Save.'
 SAVED = 'Saved. It is used from now on, no restart needed.'
-KEYS_ONLY = 'This copy of Save Garage uses your PS5 for the transfer keys only'
+KEYS_ONLY = 'This copy of SaveForge uses your PS5 for the transfer keys only'
 
 
 def own_src():
@@ -96,7 +96,7 @@ class Page(unittest.TestCase):
         p = self.panel()
         self.assertIn('<div data-own-note>${ownNote(st)}</div>', p)
         self.assertNotIn("v.saved && o.on ? '<p class=\"own-saved\"", p)
-        self.assertIn("${o.use === 'first' ? 'In use: Save Garage asks your PS5 first", p)   # o: state.ownPs5
+        self.assertIn("${o.use === 'first' ? 'In use: SaveForge asks your PS5 first", p)   # o: state.ownPs5
         self.assertIn("api('/api/worker/settings', {on: true, ...form(), use: v.use === 'busy' ? 'busy' : 'first'})", JS)
 
     def test_the_keys_only_note_sits_under_when_to_use_it(self):

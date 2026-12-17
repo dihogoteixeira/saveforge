@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""1.60.0 (GitHub #359, on 1.59.5): GarlicSaves answered HTTP 502, Save Garage's backup service said busy, and then the
+"""1.60.0 (GitHub #359, on 1.59.5): GarlicSaves answered HTTP 502, SaveForge's backup service said busy, and then the
 job ended with "FAIL garlic_unreachable network: backup service: curl 55" while decrypting.
 
 The relay answers busy (503 with Retry-After: 30), rate limited (429), switched off and its header refusals before it
@@ -152,7 +152,7 @@ class CutAnswer(Base):
         # a 2xx only when all of it came through
         self.assertIsNone(relayworker.cut_answer(55, head(200, [('content-length', '9')]).encode() + b'PK res'))
         self.assertEqual(relayworker.cut_answer(55, head(200, [('content-length', '9')]).encode() + b'PK result'), 200)
-        self.assertTrue(any("curl exit 55 after Save Garage's backup service answered HTTP 503" in n
+        self.assertTrue(any("curl exit 55 after SaveForge's backup service answered HTTP 503" in n
                             for n in garlic.http_notes()))
 
     def test_the_reason_of_a_cut_answer(self):
@@ -168,7 +168,7 @@ class CutAnswer(Base):
 
 class BackupClient(Base):
     # 1.62.0 (backoff-162): a save goes only once /relay/status shows a free place, so these answers to a save that was
-    # sent come with a status that says idle (another copy of Save Garage was quicker to the free place)
+    # sent come with a status that says idle (another copy of SaveForge was quicker to the free place)
     def test_the_reported_case_a_cut_busy_is_tried_again_in_30_s(self):
         curl = FakeCurl(self, BUSY_CUT, answer(200, b'E' * 0x10000), status='idle')
         out = self.dir / 'res'
@@ -190,10 +190,10 @@ class BackupClient(Base):
             self.crypto(curl).decrypt(str(self.image), str(self.dir / 'dec'), on_status=notes.append)
         self.assertNotIsInstance(got.exception, garlic.NetworkError)
         self.assertEqual(got.exception.status, 503)
-        self.assertEqual(str(got.exception), "Save Garage's backup service is busy (HTTP 503)")
+        self.assertEqual(str(got.exception), "SaveForge's backup service is busy (HTTP 503)")
         self.assertEqual(len(curl.calls()), relayworker.RelayCrypto.BUSY_TRIES)
         self.assertEqual(self.slept, [30] * (relayworker.RelayCrypto.BUSY_TRIES - 1))
-        self.assertIn("Save Garage's backup service is busy, checking again in 30 s", notes)
+        self.assertIn("SaveForge's backup service is busy, checking again in 30 s", notes)
         self.assertEqual(os.listdir(self.dir / 'dec'), [])                           # nothing left behind
 
     def test_a_cut_rate_limit_waits_for_its_retry_after(self):
@@ -338,18 +338,18 @@ class EndState(fw.gd.Folder):
 
 class Page(unittest.TestCase):
     NEW = ('GarlicSaves and the backup service are both busy',
-           'GarlicSaves couldn’t do this job, and Save Garage’s backup service was busy with other saves each time Save '
-           'Garage tried it, so nothing was done. That is on their side: your PS5, your network and Save Garage are '
+           'GarlicSaves couldn’t do this job, and SaveForge’s backup service was busy with other saves each time Save '
+           'Garage tried it, so nothing was done. That is on their side: your PS5, your network and SaveForge are '
            'fine. Your saves are safe on this computer.')
 
     @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
     def test_the_card(self):
         busy, kept, down, limited = pc.node(
             "console.log(JSON.stringify(["
-            "problemOf({code: 'garlic_unavailable', detail: \"Save Garage's backup service is busy (HTTP 503)\"}, {garlicStats: null}), "
-            "problemOf({code: 'garlic_unavailable', kept: true, detail: \"Save Garage's backup service is busy (HTTP 503)\"}, {garlicStats: null}), "
+            "problemOf({code: 'garlic_unavailable', detail: \"SaveForge's backup service is busy (HTTP 503)\"}, {garlicStats: null}), "
+            "problemOf({code: 'garlic_unavailable', kept: true, detail: \"SaveForge's backup service is busy (HTTP 503)\"}, {garlicStats: null}), "
             "problemOf({code: 'garlic_unavailable', detail: 'GarlicSaves answered HTTP 502'}, {garlicStats: null}), "
-            "problemOf({code: 'garlic_unavailable', detail: \"Save Garage's backup service is busy (too many requests from this computer) (HTTP 429)\"}, {garlicStats: null})]));")
+            "problemOf({code: 'garlic_unavailable', detail: \"SaveForge's backup service is busy (too many requests from this computer) (HTTP 429)\"}, {garlicStats: null})]));")
         self.assertEqual(busy['title'], self.NEW[0])
         self.assertEqual(busy['why'], self.NEW[1])
         self.assertEqual(busy['code'], 'garlic_unavailable')

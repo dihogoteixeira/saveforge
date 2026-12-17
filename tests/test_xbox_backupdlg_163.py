@@ -1,5 +1,5 @@
 """GitHub #479: the Xbox "Save timestamped backup" directory picker is shown owned and top-most so it comes to the
-front instead of opening hidden behind the Save Garage window, where (worse under Run as administrator) it was never
+front instead of opening hidden behind the SaveForge window, where (worse under Run as administrator) it was never
 seen and sat until the old 300 s timeout, so the backup failed with a raw TimeoutExpired. A dialog that cannot be
 shown now fails fast with a clear message instead of a long hang. Synthetic only; no folder dialog is ever opened."""
 import subprocess

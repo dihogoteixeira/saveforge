@@ -102,8 +102,8 @@ class CheckFirst(Base):
             self.assertEqual(Relay.seen, [], state)                             # not one byte of the save
             self.assertEqual(len(Relay.looks), relayworker.RelayCrypto.BUSY_TRIES)
             self.assertEqual(self.slept, [30, 60, 120])                          # growing gaps between the looks
-            self.assertIn("Save Garage's backup service is busy, checking again in 30 s", notes)
-            self.assertNotIn("sent to Save Garage's backup service", notes)
+            self.assertIn("SaveForge's backup service is busy, checking again in 30 s", notes)
+            self.assertNotIn("sent to SaveForge's backup service", notes)
             e = got.exception
             # read as the busy answer it stands for: tried again in a free wait, the page's backup_busy card
             self.assertIsInstance(e, relayworker.BackupUnavailable)
@@ -126,7 +126,7 @@ class CheckFirst(Base):
         self.assertEqual(len(Relay.seen), 1)                                     # sent once, at the free place
         self.assertEqual(len(Relay.looks), 3)
         self.assertEqual(self.slept, [30, 60])
-        self.assertEqual(notes[-2:], ["sent to Save Garage's backup service", "done by Save Garage's backup service"])
+        self.assertEqual(notes[-2:], ["sent to SaveForge's backup service", "done by SaveForge's backup service"])
 
     def test_a_newer_relays_free_count_is_used(self):
         looks = iter([dict(BUSY, free=0), dict(QUEUED, free=1)])
@@ -140,7 +140,7 @@ class CheckFirst(Base):
         self.assertEqual((len(Relay.looks), len(Relay.seen), self.slept), (1, 1, []))
 
     def test_beaten_to_the_free_place_the_gaps_start_again(self):
-        # the status said idle, another copy of Save Garage was quicker: the busy answer is waited out (its Retry-After,
+        # the status said idle, another copy of SaveForge was quicker: the busy answer is waited out (its Retry-After,
         # at least the shortest gap), and as the next look shows a free place again the gaps don't grow
         Relay.script = [(503, b'busy', {'Retry-After': '30'})] * 2
         got, _notes = self.resign(self.crypto())
@@ -229,7 +229,7 @@ class RetryAfter(Base):
         got, notes = self.resign(self.crypto())
         self.assertEqual(got, bs.RESULT_IMAGE)
         self.assertEqual(self.slept, [120])
-        self.assertIn("Save Garage's backup service is busy, checking again in 120 s", notes)
+        self.assertIn("SaveForge's backup service is busy, checking again in 120 s", notes)
         self.assertGreater(relayworker.RelayCrypto.BUSY_WAIT, 60)
 
     def test_one_longer_than_a_request_waits_is_handed_to_the_free_wait(self):
@@ -438,13 +438,13 @@ class Cancel(Base):
 
 
 class Wording(unittest.TestCase):
-    NEW = ('Save Garage’s backup service is busy, checking again in {0} s',
-           'The Save Garage pool is busy, checking again in {0} s')
+    NEW = ('SaveForge’s backup service is busy, checking again in {0} s',
+           'The SaveForge pool is busy, checking again in {0} s')
 
     def test_the_card_says_when_it_checks_again(self):
         src = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn('`Save Garage’s backup service is busy, checking again in ${againIn} s`', src)
-        self.assertIn('`The Save Garage pool is busy, checking again in ${againIn} s`', src)
+        self.assertIn('`SaveForge’s backup service is busy, checking again in ${againIn} s`', src)
+        self.assertIn('`The SaveForge pool is busy, checking again in ${againIn} s`', src)
         self.assertIn('c.backupIn', src)
 
     def test_the_job_state_carries_it(self):
@@ -458,7 +458,7 @@ class Wording(unittest.TestCase):
             self.assertNotIn('backupIn', app.JOB['crypto']['slot0'])
 
     def test_the_job_log_says_the_growing_gap(self):
-        fake = type('B', (), {'SERVICE': "Save Garage's backup service"})()
+        fake = type('B', (), {'SERVICE': "SaveForge's backup service"})()
         e = relayworker.BackupBusy()
         e.again_in = 128
         with patch.object(app, 'W', garlic.FailoverGarlic(app.G, fake)), \
@@ -477,7 +477,7 @@ class Wording(unittest.TestCase):
                 v = d[k]
                 self.assertNotIn('—', v)
                 self.assertNotIn('–', v)
-                self.assertIn('Save Garage', v)
+                self.assertIn('SaveForge', v)
                 self.assertEqual(re.findall(r'\{\d+\}', k), re.findall(r'\{\d+\}', v), (p.name, k))
         for k in self.NEW:
             self.assertNotIn('—', k)

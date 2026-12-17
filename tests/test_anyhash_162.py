@@ -532,7 +532,7 @@ class Page(unittest.TestCase):
         """Every new string in all 14 languages, no em or en dash, the names kept."""
         keys = [
             'Custom hash', 'Experimental: a custom hash may not work.',
-            'Save Garage writes the hash into the part you pick, the way a look’s own piece of that part is written. A hash the game doesn’t expect for that part may not show, may show wrongly, or may make the game load the character oddly.',
+            'SaveForge writes the hash into the part you pick, the way a look’s own piece of that part is written. A hash the game doesn’t expect for that part may not show, may show wrongly, or may make the game load the character oddly.',
             'Always keep the backup of your save. To undo it, put Lucia’s own look back above.',
             'Always keep the backup of your save. To undo it, put Jason’s own look back above.',
             'Custom hashes are in Lucia’s look. If the game doesn’t show them, shows them wrongly or loads her oddly, put her own look back in NPC swap and send the save again, or use your backup.',
@@ -540,7 +540,7 @@ class Page(unittest.TestCase):
             'Unknown hash', 'Write it anyway. I know it may not work.', 'Check this hash', 'Add this hash', 'Face (the head)',
             'A piece of the outfit worn', 'Make-up or a skin overlay', 'Skin tone', '{0} custom hashes picked', 'Lucia: {0} custom hashes',
             'Jason: {0} custom hash', 'Put this hash on Lucia or Jason', 'Turn on Experimental options at the top of this page to add a custom hash.',
-            'Save Garage doesn’t know this hash, so it can’t check that it is a kit for this part.',
+            'SaveForge doesn’t know this hash, so it can’t check that it is a kit for this part.',
             'That isn’t a hash. Type 0x and up to 8 hex digits, 8 hex digits, a whole number, or a name.']
         for k in keys:
             if '{0}' not in k:
@@ -554,7 +554,7 @@ class Page(unittest.TestCase):
                 self.assertTrue(v, (code, k))
                 self.assertNotIn('\u2014', v, (code, k))
                 self.assertNotIn('\u2013', v, (code, k))
-                for name in ('Save Garage', 'Lucia', 'Jason'):
+                for name in ('SaveForge', 'Lucia', 'Jason'):
                     self.assertLessEqual(name in k, name in v, (code, name, k))
                 self.assertEqual(k.count('{0}'), v.count('{0}'), (code, k))
         for s in (L.__doc__, AH.__doc__):

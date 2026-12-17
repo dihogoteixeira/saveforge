@@ -1,5 +1,5 @@
 """GitHub #333 (jamjam915, Windows app 1.62.0): on a PC with extra virtual network adapters (WSL's vEthernet, VMware),
-pairing reached "PS5 asked where to connect; Save Garage Pairing answered <IP>" and then timed out, because the IP the
+pairing reached "PS5 asked where to connect; SaveForge Pairing answered <IP>" and then timed out, because the IP the
 app advertised to the PS5 was a virtual adapter's address on a different subnet than the real Wi-Fi/LAN, so the PS5
 could not reach it. On a single-adapter PC it worked.
 

@@ -206,7 +206,7 @@ b.apply({type: 'untested', on: false});
 b.apply({type: 'allow', on: true}); await b.check();
 out.allowed = b.status(KIT);
 b.apply({type: 'wear', id: UT}); await b.check();
-out.ut = {status: b.status(UT), btn: row(html).includes('data-wdx-b="sw-untested"'), allowBtnForIt: /Save Garage doesn’t know yet[\s\S]*?sw-allow/.test(row(html))};
+out.ut = {status: b.status(UT), btn: row(html).includes('data-wdx-b="sw-untested"'), allowBtnForIt: /SaveForge doesn’t know yet[\s\S]*?sw-allow/.test(row(html))};
 exp = false; b.apply({type: 'hide', id: UT, hidden: true}); await b.check();
 out.gated = {btn: row(html).includes('data-wdx-b="sw-untested"'), words: row(html).includes('turn on Experimental options at the top of Wardrobe and gear')};
 exp = true;

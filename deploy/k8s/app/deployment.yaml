@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: saveforge
+  namespace: saveforge
+  labels: {app: saveforge}
+spec:
+  replicas: 1                      # one PS5 pairing and one sign-in: never more than one
+  strategy: {type: Recreate}       # the PVC is ReadWriteOnce, and the ports are the node's
+  selector:
+    matchLabels: {app: saveforge}
+  template:
+    metadata:
+      labels: {app: saveforge}
+    spec:
+      # The PS5 finds SaveForge by UDP broadcast on 1006 and connects on TCP 1004-1005: the pod must be on the node's
+      # own network, the same home network as the PS5. A Service or Ingress can't carry that.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        runAsNonRoot: true
+      containers:
+        - name: saveforge
+          image: ghcr.io/dihogoteixeira/saveforge:latest
+          imagePullPolicy: Always
+          env:
+            - name: SAVEGARAGE_HOST          # the node's LAN address: open http://<node IP>:7283
+              valueFrom:
+                fieldRef: {fieldPath: status.hostIP}
+            - name: SAVEGARAGE_ALLOW         # who may open the editor: this node and your home network
+              valueFrom:
+                configMapKeyRef: {name: saveforge, key: allow}
+            - name: SAVEGARAGE_PUBLIC_HOST   # the tunnel's name for the editor (https://<publicHost>/?sg_token=<token> once)
+              valueFrom:
+                configMapKeyRef: {name: saveforge, key: publicHost}
+            - name: SAVEGARAGE_TOKEN         # a password for the editor: open http://<node IP>:7283/?sg_token=<token> once
+              valueFrom:
+                secretKeyRef: {name: saveforge, key: token}
+          ports:
+            - {name: ui, containerPort: 7283, protocol: TCP}
+            - {name: dt-command, containerPort: 1004, protocol: TCP}
+            - {name: dt-data, containerPort: 1005, protocol: TCP}
+            - {name: dt-discovery, containerPort: 1006, protocol: UDP}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [NET_BIND_SERVICE]
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+          readinessProbe:
+            tcpSocket: {port: 7283}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 2Gi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: saveforge-data}

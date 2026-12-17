@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Tryhard and modded outfits (Save Garage feature module, the Wardrobe's Saved outfits, 1.53.0, experimental): a
+"""Tryhard and modded outfits (SaveForge feature module, the Wardrobe's Saved outfits, 1.53.0, experimental): a
 curated list of ready-made looks for Lucia and Jason, the way GTA V players made "modded outfits" (pieces the in-game
 wardrobe won't put together) and "tryhard" looks (all black, masked, gloved, tactical). Asked for by the owner from a
 TikTok post of "best tryhard outfits" (Lucia in an all-black skin-tight bodysuit, black gloves, black boots and an anime
@@ -58,7 +58,7 @@ ORANGE MASCOT (1.57.0, GitHub #297, xlukesmashx-dot on an Xbox)
   (its garment family). The same shape as the Eagle mascot. This mix is not tested on a console (combo 'orange_head').
 
 THE TACTICAL LOOK (1.64.0, group modded, experimental, not tested on a PS5): "SWAT tactical" for each, the top-demand
-  NOOSE / SWAT / operator look, built only from pieces Save Garage already catalogues (no new hashes). Jason's is the
+  NOOSE / SWAT / operator look, built only from pieces SaveForge already catalogues (no new hashes). Jason's is the
   game's own SWAT outfit (outfitdata j-b8a05664: armortorsoswat, armorarmswat, armorlegswat, bootstactical, pantstactical
   and the SWAT base top) with his Police duty belt 03b49e0f, black fingerless tactical gloves 7b3dc03d, a combat helmet
   098e4f2d and the 1 Hole Ski Mask e05b6c78; combos 'costume_plus' (a whole game outfit with pieces added), 'tactical_kit'
@@ -270,7 +270,7 @@ LOOKS = [
               ['88c33563', BASE]]},                                     # Hockey Mask (Black & White Spikes)
     # ---- 1.64.0: the NOOSE / SWAT tactical look (THE TACTICAL LOOK below), for both. Jason's is the game's own SWAT
     # outfit (outfitdata j-b8a05664) with his Police duty belt, tactical gloves, a combat helmet and a ski mask; Lucia's
-    # is the same idea built from her own pieces (she has no SWAT game outfit). All pieces Save Garage already catalogues.
+    # is the same idea built from her own pieces (she has no SWAT game outfit). All pieces SaveForge already catalogues.
     {'id': 'j-md-swat-tactical', 'who': 'jason', 'title': 'SWAT tactical', 'base': 'j-b8a05664',
      'combos': ['costume_plus', 'tactical_kit', 'mask_helmet'], 'allowUnwritten': True,
      'kits': _whole('j-b8a05664',

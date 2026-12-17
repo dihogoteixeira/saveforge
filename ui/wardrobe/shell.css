@@ -352,7 +352,7 @@
 @keyframes wdx-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---- dialogs: Write to save, keyboard shortcuts. The page's own dialog (styles.css .dialog): its radius, shadow,
-   backdrop and title size, so the editor's sheets look like the rest of Save Garage's */
+   backdrop and title size, so the editor's sheets look like the rest of SaveForge's */
 .wdx-dlg {
   inline-size: min(34rem, 100% - 2rem); max-inline-size: none; max-block-size: calc(100% - 2rem); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
   border: 1px solid var(--sg-line-2); border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); color: var(--sg-text-1); box-shadow: var(--sg-elev-3);

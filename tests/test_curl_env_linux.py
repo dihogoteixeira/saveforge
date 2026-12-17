@@ -5,7 +5,7 @@ and enrolment) gets the library path the app was started with, as garlic.py's cu
 
 Seen with the 1.63.1 Linux build on Kali Linux (curl 8.22.0, built for OpenSSL 3.6; the build carries OpenSSL 3.0):
 these calls gave curl the app's own LD_LIBRARY_PATH, and curl ended before it sent anything, exit 1:
-"curl: .../SaveGarage/_internal/libssl.so.3: version `OPENSSL_3.5.0' not found (required by .../libcurl.so.4)".
+"curl: .../SaveForge/_internal/libssl.so.3: version `OPENSSL_3.5.0' not found (required by .../libcurl.so.4)".
 GET /api/models3d said gate "network", and nothing reached the grant's address (a listener on 127.0.0.1 in its place).
 
 No curl runs here: subprocess.run and Popen are replaced, and what they were given is looked at."""
@@ -25,7 +25,7 @@ import installtoken  # noqa: E402
 import relayworker  # noqa: E402
 import saveline  # noqa: E402
 
-BUNDLE = '/home/deck/Downloads/SaveGarage/_internal'
+BUNDLE = '/home/deck/Downloads/SaveForge/_internal'
 TOKEN = 'c' * 64
 URL = 'http://127.0.0.1:9/x'
 

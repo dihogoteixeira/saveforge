@@ -3,7 +3,7 @@
 
 The game's vehicle data gives the firetruck (Pumper) and the wheelchair a boost slot (nitrous or KERS) but no engine
 to tune, and fitting one crashes the game when the vehicle is called or spawned ("nitro on my firetruck crashed the
-game after calling scooterbros"; "wheel chair with nitro crashes the app too when calling it in"). Save Garage used to
+game after calling scooterbros"; "wheel chair with nitro crashes the app too when calling it in"). SaveForge used to
 accept the edit and write it, so a player could build a save that crashed the game. It now refuses the boost on those
 models (garage.py BOOST_CRASH_MODELS, mod_boost_crash) on every path that writes a mod -- an add's mods, a parked car's
 mods, and under the experimental force override -- with a clear message, instead of writing an edit that only breaks the
@@ -159,7 +159,7 @@ class StudioSwap(unittest.TestCase):
 
 
 class Message(unittest.TestCase):
-    EN = ('A nitrous or KERS boost crashes the game on this vehicle, which has no engine to tune, so Save Garage '
+    EN = ('A nitrous or KERS boost crashes the game on this vehicle, which has no engine to tune, so SaveForge '
           'leaves it off. You can still set the boost back to Stock.')
 
     def test_wired_in_app_js_without_em_dash(self):

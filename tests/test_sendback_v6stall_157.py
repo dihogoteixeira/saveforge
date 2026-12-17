@@ -289,8 +289,8 @@ class EngineFallback(Upload):
         stages, logs, env = self.upload(lines, error='upload_failed')
         self.assertEqual(stages[-1].kwargs, {'hint': {'code': 'ipv4_fallback', 'platform': sys.platform}})
         self.assertIn("No data connection came 20 s after the PS5 was told to fetch the save over IPv6 (this computer's "
-                      "link-local address). Save Garage ended that try and switched this send to IPv4, and remembers "
-                      "IPv4 for this PS5. If the PS5 shows an error, pick Save Garage on it again.", logs)
+                      "link-local address). SaveForge ended that try and switched this send to IPv4, and remembers "
+                      "IPv4 for this PS5. If the PS5 shows an error, pick SaveForge on it again.", logs)
         self.assertEqual(self.remembered[CONSOLE['hostId']]['worked'], False)
 
     def test_a_remembered_ipv4_that_never_worked_is_forgotten_when_it_fails_again(self):
@@ -334,7 +334,7 @@ class EngineFallback(Upload):
             self.upload(Lines(['[ddp] listening on UDP 1006', '[ddp] 192.168.1.20: SRCH'], hold=True),
                         error='upload_no_ps5')
             self.assertLess(time.monotonic() - t0, 5)
-        self.assertEqual(self.failure.detail, 'nothing from the PS5 for 0 min; the PS5 searched for Save Garage but '
+        self.assertEqual(self.failure.detail, 'nothing from the PS5 for 0 min; the PS5 searched for SaveForge but '
                                               'never connected')
         self.assertEqual(self.ps5, 'search')
 
@@ -435,28 +435,28 @@ class StaleJob(unittest.TestCase):
 
 class Page(unittest.TestCase):
     NEW = [
-        'The PS5 didn’t fetch the save over IPv6, so Save Garage switched to IPv4.',
-        'The PS5 was told to fetch the save from this computer’s IPv6 address and didn’t connect within 20 seconds. Save Garage ended that try and now gives the PS5 its IPv4 address. It remembers this for this PS5.',
-        'If the PS5 shows an error, choose OK, then search again on the PS5 and select Save Garage. Keep this page open.',
-        'On a Mac, open System Settings, then Network, then Firewall, then Options, and allow incoming connections for Save Garage (for the browser version, for Python). Also allow Local Network for it in Privacy & Security.',
-        'The PS5 found Save Garage but hasn’t connected to it.',
+        'The PS5 didn’t fetch the save over IPv6, so SaveForge switched to IPv4.',
+        'The PS5 was told to fetch the save from this computer’s IPv6 address and didn’t connect within 20 seconds. SaveForge ended that try and now gives the PS5 its IPv4 address. It remembers this for this PS5.',
+        'If the PS5 shows an error, choose OK, then search again on the PS5 and select SaveForge. Keep this page open.',
+        'On a Mac, open System Settings, then Network, then Firewall, then Options, and allow incoming connections for SaveForge (for the browser version, for Python). Also allow Local Network for it in Privacy & Security.',
+        'The PS5 found SaveForge but hasn’t connected to it.',
         'The PS5 connected, then stopped before the save.',
         'No PS5 has connected yet.',
         'The usual causes:',
         'The PS5 isn’t on the same network as this computer.',
         'No VPN on this computer.',
         'A firewall on this computer.',
-        'Allow Save Garage through the firewall or antivirus on this computer for private networks.',
+        'Allow SaveForge through the firewall or antivirus on this computer for private networks.',
         'IPv6.',
-        'On the PS5: Settings, then System, then System Software, then Data Transfer. Pick Save Garage when it appears.',
-        'Nothing came from the PS5 for 20 minutes, so Save Garage stopped waiting. Your edits are still on this computer.',
-        'This task stopped without finishing, so Save Garage ended it. Nothing was lost. Try again.',
+        'On the PS5: Settings, then System, then System Software, then Data Transfer. Pick SaveForge when it appears.',
+        'Nothing came from the PS5 for 20 minutes, so SaveForge stopped waiting. Your edits are still on this computer.',
+        'This task stopped without finishing, so SaveForge ended it. Nothing was lost. Try again.',
         'The PS5 didn’t connect',
         'No VPN on this computer, and a cable helps.',
-        'Allow Save Garage through the firewall on this computer.',
+        'Allow SaveForge through the firewall on this computer.',
         'On a Mac: System Settings, then Network, then Firewall. Allow Local Network for it too.',
         'The task stopped',
-        'On for this PS5: Save Garage switched to IPv4 by itself when a send over IPv6 got no data connection. Turn it off to try IPv6 again.',
+        'On for this PS5: SaveForge switched to IPv4 by itself when a send over IPv6 got no data connection. Turn it off to try IPv6 again.',
         'To change this now, choose Cancel on the send first.',
     ]
 

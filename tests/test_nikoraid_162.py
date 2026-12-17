@@ -38,7 +38,7 @@ PIECES = [(CHAIN, CHAIN_STATE), (TANK, L.BASE), (WATCH, L.BASE)]
 TEE = 'afec22c6'                               # the recipe's T-shirt of Jason's (slot 025dd593, the tank top's)
 LABEL = 'Add Niko’s chain, watch and tank top from his Operation Savage Glory outfit'
 NOTE = ('They go into the outfit Jason has on, the tank top in place of his T-shirt. Niko’s open shirt from that outfit '
-        'can’t go on: the game fills in part of its drawing data while it runs, so Save Garage can’t build it. '
+        'can’t go on: the game fills in part of its drawing data while it runs, so SaveForge can’t build it. '
         'Experimental, not tested on a PS5 yet.')
 RESEARCH = pathlib.Path('/home/helm/projects/gta-6-save/GTA6-Wardrobe-Research-Developer-Handoff/data/derived')
 RECORDS = pathlib.Path('/home/helm/sandbox/gamefiles/work/playaswrite158/records.pkl')
@@ -140,7 +140,7 @@ class Data(unittest.TestCase):
         sys.path.insert(0, str(ROOT / 'tools'))
         import gen_charlookscache as G
         with open(RECORDS, 'rb') as f:
-            recs = pickle.load(f)                    # Save Garage's own index of the game's records (the generator's)
+            recs = pickle.load(f)                    # SaveForge's own index of the game's records (the generator's)
         self.assertEqual('%08x' % recs[int(SHIRT, 16)]['GarmentPreset'], '453dcb4c')
         self.assertEqual(G.entry(recs, int(SHIRT, 16)), (None, 'runtime_field'))
         for k in ENTRY:

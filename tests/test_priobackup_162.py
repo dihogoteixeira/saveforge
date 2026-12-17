@@ -2,7 +2,7 @@
 """1.63.0 (priobackup-162): an account with GarlicSaves Priority keeps to GarlicSaves and never takes a place on Save
 Garage's one thin backup service, so that free pool is reserved for players without Priority.
 
-A paying report: a Priority account got garlic_unavailable because GarlicSaves gave no answer on the job AND Save Garage's
+A paying report: a Priority account got garlic_unavailable because GarlicSaves gave no answer on the job AND SaveForge's
 backup service was busy, so the Priority user was competing with free users for the free pool. prioroute-160 already
 makes a Priority account skip GarlicSaves' free queue line; this makes FailoverGarlic keep such an account on GarlicSaves
 for the decrypt/encrypt/resign race too, instead of hedging or falling over to the backup when GarlicSaves is merely

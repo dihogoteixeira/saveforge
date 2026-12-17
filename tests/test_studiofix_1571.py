@@ -262,7 +262,7 @@ class StudioFixWiring(unittest.TestCase):
         for sel in ('.st-tips {', '.st-nudge {', '.st-opt-sub {', '.st-list.st-list-1 {', '.st-list > .st-trunk-go {'):
             self.assertIn(sel, self.css)
         self.assertIn('grid-template-columns: repeat(6, minmax(0, 1fr))', self.css)   # 11 sections in two rows
-        # Save Garage's tokens only, no colour of the studio's own
+        # SaveForge's tokens only, no colour of the studio's own
         tail = self.css[self.css.index('/* 1.57.1'):]
         self.assertEqual(re.findall(r'#[0-9a-fA-F]{3,8}\b', tail), [])
 
@@ -274,7 +274,7 @@ class StudioFixWiring(unittest.TestCase):
                 'Plate designs aren’t drawn in 3D: the picture next to each one shows it.',
                 'Experimental is off, so this car’s own parts can only be tried on in 3D.', 'Turn it on under Car',
                 'Add this car to give it a trunk. The Trunks tab edits the trunks of the cars in your save and of the ones being added.',
-                'This car has no trunk Save Garage can edit.', 'Trunk slots used', 'No trunk yet', 'Trunk changes wait for Save edits.',
+                'This car has no trunk SaveForge can edit.', 'Trunk slots used', 'No trunk yet', 'Trunk changes wait for Save edits.',
                 'Edit this car’s trunk', 'Give this car a trunk', 'Opens the Trunks tab',
                 'The trunk’s size, its bags and what is in them are changed in the Trunks tab. Car Editor Studio, next to it, brings you back here.',
                 ] + tips

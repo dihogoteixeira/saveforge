@@ -7,7 +7,7 @@ game-written saves on the development machine keep no configuration number for a
 word (the model's base spec whatever the configuration), the model and the record's number; the row's OriginalPresets is
 0 or, on a story or edition car, the NAME of the configuration it was built from; and the configuration is its part
 words. So no write is offered, and the page says the list is shown only. Here: the saves (skipped where they aren't on
-this machine), Save Garage's own configuration writes (whole new cars, synthetic save), and the page in every language."""
+this machine), SaveForge's own configuration writes (whole new cars, synthetic save), and the page in every language."""
 
 import glob
 import json
@@ -43,7 +43,7 @@ NOTE = re.search(r"const GE_CFG_NOTE = '([^']*)';", APP)
 
 
 def game_saves():
-    """The game-written saves on this machine (the research set less Save Garage's own _mod copies, and the decrypted
+    """The game-written saves on this machine (the research set less SaveForge's own _mod copies, and the decrypted
     originals), as [(name, bytes)]."""
     out = []
     if os.path.isdir(RESEARCH):
@@ -171,7 +171,7 @@ class CarsAreConfigurationWords(unittest.TestCase):
 
 
 class ConfigurationsAreWrittenAsParts(unittest.TestCase):
-    """Save Garage's own configuration writes (GAME CONFIGURATION LOOKS) put a whole configuration in as a new car,
+    """SaveForge's own configuration writes (GAME CONFIGURATION LOOKS) put a whole configuration in as a new car,
     the game's way: its words under the base spec, OriginalPresets 0, nothing that numbers the configuration."""
 
     def setUp(self):
@@ -242,7 +242,7 @@ console.log(JSON.stringify([geCfgSel({gv, cfg: '2'}, ['0', '2', '3']), geCfgSel(
                     self.assertIn(k, d)
                 v = d[en]
                 self.assertNotEqual(v, en)
-                self.assertIn('Save Garage', v)
+                self.assertIn('SaveForge', v)
                 self.assertTrue('3D' in v or 'ثلاثي الأبعاد' in v, v)
                 self.assertNotIn(chr(0x2014), v)
                 self.assertNotIn(chr(0x2013), v)

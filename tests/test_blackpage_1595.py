@@ -150,8 +150,8 @@ class Page(unittest.TestCase):
             for s in (pagecheck.TITLE, pagecheck.LEAD, pagecheck.REASON, pagecheck.FIX, pagecheck.RELOAD) + pagecheck.STEPS:
                 self.assertTrue(d.get(s), (code, s))
                 self.assertNotIn('—', d[s], (code, s))
-                if 'Save Garage' in s:
-                    self.assertIn('Save Garage', d[s], (code, s))
+                if 'SaveForge' in s:
+                    self.assertIn('SaveForge', d[s], (code, s))
 
     def test_the_card_and_the_page_say_the_same(self):
         boot = (UI / 'boot-check.js').read_text('utf-8')

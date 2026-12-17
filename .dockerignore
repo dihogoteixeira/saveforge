@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+data
+site
+docs
+tests
+tools
+dev_notes
+scripts
+assets
+**/__pycache__
+*.pyc
+deploy

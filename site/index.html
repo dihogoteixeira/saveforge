@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SaveForge: editor de saves do GTA VI para PS5</title>
+  <meta name="description" content="SaveForge edita o save do modo história do GTA VI no seu computador e devolve para o PS5. Grátis, código aberto, sem desbloqueio.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Pular para o conteúdo</a>
+
+  <header class="top">
+    <a class="mark" href="./"><img src="icon.svg" alt="" width="32" height="32"><span>SaveForge</span></a>
+    <nav class="nav" aria-label="Seções" data-i18n-attr="aria-label:navLabel">
+      <a href="#mudar" data-i18n="navEdit">O que muda</a>
+      <a href="#novo" data-i18n="navNew">Novidades</a>
+      <a href="#como" data-i18n="navHow">Como funciona</a>
+      <a href="#rodar" data-i18n="navRun">Baixar</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:langLabel">
+      <button type="button" data-lang="pt-BR" aria-pressed="true">PT</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 data-i18n="heroTitle">Seu save do GTA VI, do jeito que você quiser.</h1>
+        <p class="lead" data-i18n="heroLead">O SaveForge pega o save do modo história pelo próprio Data Transfer do PS5, deixa você editar no computador e devolve para o console. Sem desbloqueio e sem instalar nada no PS5.</p>
+        <div class="cta">
+          <a class="btn hot" href="#rodar" data-i18n="ctaRun">Baixar o SaveForge</a>
+          <a class="btn" href="https://github.com/dihogoteixeira/saveforge" data-i18n="ctaCode">Ver o código no GitHub</a>
+        </div>
+        <p class="fine" data-i18n="heroFine">Grátis e de código aberto. Windows, macOS e Linux.</p>
+      </div>
+
+      <figure class="forge" aria-labelledby="forge-cap">
+        <div class="forge-head"><span class="dot"></span><span data-i18n="diffFile">SAVEGAME · Lucia e Jason</span></div>
+        <table class="diff">
+          <thead><tr><th scope="col" data-i18n="diffWhat">No save</th><th scope="col" data-i18n="diffBefore">Antes</th><th scope="col" data-i18n="diffAfter">Depois</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-i18n="rowMoney">Family Savings</th><td data-v="1240" data-fmt="money">$1.240</td><td class="hotv" data-to="2000000" data-fmt="money">$2.000.000</td></tr>
+            <tr><th scope="row" data-i18n="rowMuscle">Músculo do Jason</th><td data-v="0.2" data-fmt="dec">0,2</td><td class="hotv" data-to="1" data-fmt="dec">1,0</td></tr>
+            <tr><th scope="row" data-i18n="rowBuild">Tipo de corpo</th><td data-i18n="valOwn">o dele</td><td class="hotv" data-i18n="valBB">fisiculturista</td></tr>
+            <tr><th scope="row" data-i18n="rowHouse">Casa do Jason (cap. 1)</th><td data-i18n="valNo">não é dele</td><td class="hotv" data-i18n="valYes">é dele</td></tr>
+            <tr><th scope="row" data-i18n="rowGarage">Carros na garagem</th><td>3</td><td class="hotv" data-to="40" data-fmt="int">40</td></tr>
+            <tr><th scope="row" data-i18n="rowDone">Progresso</th><td>61%</td><td class="hotv" data-to="100" data-fmt="pct">100%</td></tr>
+          </tbody>
+        </table>
+        <figcaption id="forge-cap" data-i18n="diffCap">Um exemplo do que dá para mudar num save. Cada edição pode ser desfeita.</figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="mudar" aria-labelledby="mudar-h">
+      <h2 id="mudar-h" data-i18n="editTitle">O que dá para mudar</h2>
+      <dl class="can">
+        <div><dt data-i18n="cMoney">Dinheiro</dt><dd data-i18n="cMoneyD">Dinheiro vivo, Family Savings e o banco BuckMe, dentro dos limites que o jogo aceita.</dd></div>
+        <div><dt data-i18n="cGuns">Armas e munição</dt><dd data-i18n="cGunsD">Munição cheia, consumíveis no máximo e armas novas para Lucia e Jason.</dd></div>
+        <div><dt data-i18n="cDone">Rumo aos 100%</dt><dd data-i18n="cDoneD">Desafios, colecionáveis, lojas, academias e mais, com o progresso calculado antes de salvar.</dd></div>
+        <div><dt data-i18n="cCars">Garagem e carros</dt><dd data-i18n="cCarsD">Até 40 de 334 carros, placas, porta-malas e um editor de carros em 3D.</dd></div>
+        <div><dt data-i18n="cLook">Roupas e visual</dt><dd data-i18n="cLookD">Cerca de 4.800 itens, editor de roupas em 3D, sliders de corpo e o visual de outros personagens.</dd></div>
+        <div><dt data-i18n="cWorld">Mundo e status</dt><dd data-i18n="cWorldD">Hora do dia, vida e colete, mapa revelado, habilidades e 90 estatísticas.</dd></div>
+      </dl>
+    </section>
+
+    <section class="block new" id="novo" aria-labelledby="novo-h">
+      <h2 id="novo-h" data-i18n="newTitle">Só no SaveForge</h2>
+      <p class="sub" data-i18n="newSub">Duas funções novas, ainda experimentais: ninguém testou num PS5. Faça um backup do save antes.</p>
+      <div class="pair">
+        <article>
+          <h3 data-i18n="bbTitle">Físico de fisiculturista</h3>
+          <p data-i18n="bbText">Um botão coloca todos os controles de músculo no máximo, com barriga seca e ombros, peito e braços mais largos. Para o Jason, outro botão troca o tipo de corpo pelo dos homens musculosos do jogo, como Manny Muscles e Big Mike, e dá para voltar ao corpo dele quando quiser.</p>
+        </article>
+        <article>
+          <h3 data-i18n="houseTitle">Casas</h3>
+          <p data-i18n="houseText">O jogo não vende casas: são as missões que dão. Aqui você escolhe qualquer casa do jogo para ser dono dela, inclusive a primeira casa do Jason, do capítulo 1. A propriedade volta para o save, mas a casa no mundo segue a história, então o jogo pode não mostrá-la.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="como" aria-labelledby="como-h">
+      <h2 id="como-h" data-i18n="howTitle">Como funciona</h2>
+      <ol class="steps">
+        <li><b data-i18n="s1">Conectar</b><span data-i18n="s1d">O PS5 e o computador na mesma rede de casa.</span></li>
+        <li><b data-i18n="s2">Entrar</b><span data-i18n="s2d">Na sua conta do GarlicSaves, o serviço que descriptografa o save. Nenhuma senha da PSN é pedida.</span></li>
+        <li><b data-i18n="s3">Parear</b><span data-i18n="s3d">Uma vez, pelo Data Transfer do PS5.</span></li>
+        <li><b data-i18n="s4">Baixar</b><span data-i18n="s4d">O save vem para o computador. Uma cópia fica guardada como backup.</span></li>
+        <li><b data-i18n="s5">Editar</b><span data-i18n="s5d">Mude o que quiser. Nada é gravado até você salvar.</span></li>
+        <li><b data-i18n="s6">Devolver</b><span data-i18n="s6d">O save editado volta para o PS5 pelo mesmo caminho.</span></li>
+      </ol>
+    </section>
+
+    <section class="block" id="rodar" aria-labelledby="rodar-h">
+      <h2 id="rodar-h" data-i18n="runTitle">Baixar e rodar</h2>
+      <p class="sub" data-i18n="runSub">Por enquanto o SaveForge roda a partir do código. Você precisa do Python 3.10 ou mais novo e do curl.</p>
+      <pre class="code"><code>git clone https://github.com/dihogoteixeira/saveforge.git
+cd saveforge
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python engine/main.py --open</code></pre>
+      <p class="sub" data-i18n="runAfter">O editor abre no navegador, em http://127.0.0.1:7283. Ele roda só no seu computador.</p>
+      <a class="btn" href="https://github.com/dihogoteixeira/saveforge/releases" data-i18n="runReleases">Ver versões no GitHub</a>
+    </section>
+
+    <section class="block notice" aria-labelledby="aviso-h">
+      <h2 id="aviso-h" data-i18n="noticeTitle">Versão não oficial</h2>
+      <p data-i18n="notice1">O SaveForge é uma versão modificada e não oficial do Save Garage. Não é o Save Garage oficial e não é feito, verificado nem suportado pelo NotHGM. Problemas do SaveForge devem ser relatados aqui, não no projeto original.</p>
+      <p class="attr" lang="en">Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage">https://github.com/NotHGM/save-garage</a>)</p>
+      <p data-i18n-html="notice2">Gostou do projeto original? Apoie em <a href="https://savegarage.dev/support">savegarage.dev/support</a>.</p>
+      <p class="fine" data-i18n="notice3">Editar saves pode levar a Sony a agir sobre a conta conforme os termos da PSN, e sites de troféus podem marcar saves editados. Use por sua conta e risco.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p data-i18n="foot1">SaveForge é software livre sob a GNU GPL v3, com os termos adicionais do arquivo NOTICE, sem garantia.</p>
+    <p data-i18n="foot2">GTA VI © Rockstar Games. Ferramenta feita por fãs, sem relação com a Rockstar Games, a Take-Two Interactive ou a Sony.</p>
+  </footer>
+
+  <script src="site.js"></script>
+</body>
+</html>

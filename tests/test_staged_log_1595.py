@@ -22,19 +22,19 @@ def write_staged(upd, version, flavour='windows', runtime='rt1', files=True, **b
     d = Path(upd) / 'staged'
     d.mkdir(parents=True, exist_ok=True)
     build = dict({'flavour': flavour, 'version': version, 'runtime': runtime, 'files': ['engine'],
-                  'top': ['Start Save Garage.bat']}, **build_extra)
+                  'top': ['Start SaveForge.bat']}, **build_extra)
     (d / 'staged.json').write_text(json.dumps({
         'version': version, 'flavour': flavour, 'asset': 'x.zip', 'sha256': '0' * 64, 'build': build,
-        'files': {'SaveGarage/app/engine/app.py': 'a' * 64} if files else {}, 'staged': int(time.time()), 'attempts': 0,
+        'files': {'SaveForge/app/engine/app.py': 'a' * 64} if files else {}, 'staged': int(time.time()), 'attempts': 0,
     }), encoding='utf-8')
 
 
 def make_layout(td, version, mode='install', why=None):
-    inst = Path(td) / 'SaveGarage'
+    inst = Path(td) / 'SaveForge'
     app = inst / 'app'
     (app / 'engine').mkdir(parents=True, exist_ok=True)
     (app / 'engine' / 'app.py').write_text("VERSION = '%s'\n" % version, encoding='utf-8')
-    build = {'flavour': 'windows', 'version': version, 'runtime': 'rt1', 'files': ['engine'], 'top': ['Start Save Garage.bat']}
+    build = {'flavour': 'windows', 'version': version, 'runtime': 'rt1', 'files': ['engine'], 'top': ['Start SaveForge.bat']}
     # desktop=False: the data folder is <root>/data, inside the temporary folder
     return updater.Layout(app, mode=mode, why=why, flavour='windows', install=inst, build=build, desktop=False)
 
@@ -67,7 +67,7 @@ class StagedCheck(unittest.TestCase):
     def test_desktop_app_too_old(self):
         with tempfile.TemporaryDirectory() as td:
             layout = make_layout(td, '1.59.4')
-            (layout.install / 'Save Garage.exe').write_bytes(b'MZ')                    # the desktop app's folder
+            (layout.install / 'SaveForge.exe').write_bytes(b'MZ')                    # the desktop app's folder
             upd = Path(td) / 'update'
             write_staged(upd, '1.59.5', shellMin='0.3.0')
             with mock.patch.dict(os.environ, {'SAVEGARAGE_SHELL': 'windows/0.2.0'}):
