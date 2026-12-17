@@ -208,6 +208,7 @@ class Route(unittest.TestCase):
         with patch.object(app, 'GARLIC_STATS', s):
             code, body = request('GET', '/api/garlic/stats')
         self.assertEqual(code, 200)
+        self.assertEqual(set(body.pop('mine')), {'hour', 'day', 'blockedFor'})     # SaveForge: this sign-in's own key use
         self.assertEqual(body, {'ok': True, 'closed': True, 'cooldown': False, 'reopenIn': 0, 'freeQueued': 12, 'workers': 21,
                                 'queued': 16, 'decryptRate': 92, 'encryptRate': 93, 'age': 0})
 

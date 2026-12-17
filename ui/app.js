@@ -1398,6 +1398,8 @@
     const reopen = left > 0 ? (left < 60 ? 'Reopens in under a minute' : `Reopens in about ${Math.ceil(left / 60)} min`) : '';
     const queued = Number.isFinite(d.freeQueued) && !mine ? d.freeQueued : null;
     const age = Math.round(gsAge(d));
+    const use = d.mine && Number.isFinite(d.mine.hour) ? d.mine : null;
+    const gsLeft = sec => sec >= 3600 ? `${Math.round(sec / 3600)} h` : `${Math.max(1, Math.round(sec / 60))} min`;
     const icon = {ok: '<path d="M4.8 8.3l2.1 2.1 4.3-4.6"/>', warn: '<path d="M6.3 5.3v5.4M9.7 5.3v5.4"/>', bad: '<path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>', off: ''}[state[0]];
     const tile = (tone, label, value, sub) => `<div class="gsb-tile gsb-${tone}"><span class="gsb-label">${esc(label)}</span>
       <span class="gsb-value" data-no-i18n>${esc(String(value))}</span>${sub ? `<span class="gsb-sub">${esc(sub)}</span>` : ''}</div>`;
@@ -1410,6 +1412,11 @@
           <span class="gsb-sub">${esc(reopen || state[2])}</span></div>
         ${queued != null ? tile(gsTone(queued, 20, 100), 'Waiting in line', queued, queued === 0 ? 'No one ahead' : queued === 1 ? '1 job ahead' : 'Jobs ahead of a new one') : ''}
         ${Number.isFinite(d.workers) ? tile(d.workers === 0 ? 'bad' : d.workers < 3 ? 'warn' : 'ok', 'Workers online', d.workers, 'Consoles doing jobs') : ''}
+        ${use ? (use.blockedFor > 0
+          ? `<div class="gsb-tile gsb-bad"><span class="gsb-label">${esc('Your account')}</span><span class="gsb-value gsb-word">${esc('Blocked')}</span>
+              <span class="gsb-sub">${esc(T(`GarlicSaves limited it for too many requests. Free again in about ${gsLeft(use.blockedFor)}.`))}</span></div>`
+          : tile(use.hour >= 40 ? 'bad' : use.hour >= 20 ? 'warn' : 'ok', 'Key requests in the last hour', use.hour,
+            T(`${use.day} in 24 h. GarlicSaves doesn’t say its limit: each PS5 try uses 2 to 4.`))) : ''}
       </div></section>`;
   }
   // in a waiting line: ask for it, and show it once it is there
@@ -29131,6 +29138,7 @@
         ${uploading ? '' : sendSinceNote(st)}
         ${uploading ? '' : prepCard(st, job, target)}
         ${uploading ? '' : keyBlock(st) ? keyBusyCard(keyBlock(st)) : !S.keyCheck?.done ? '<p class="note" role="status">Checking GarlicSaves…</p>' : ''}
+        ${uploading ? '' : gsLine()}
         ${uploading || keyBlock(st) || !S.keyCheck?.done || st.backupReady !== true || !prepReady(st) ? '' : sendSafeNotice()}
         ${!uploading && (keyBlock(st) || !S.keyCheck?.done || st.backupReady !== true || !prepReady(st) || !S.sendSafe) ? '' : `<div class="st3-steps"><ol class="how">
           ${S.overwrite ? '<li><strong>Leave the GTA VI save on the PS5.</strong></li>' : `<li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong>

@@ -1292,11 +1292,67 @@ def log_lines(msg, limit=300):
         log(msg)
 
 
+# SaveForge: GarlicSaves doesn't say how many key requests an account has left (its account answer has no such number
+# and its answers no rate-limit headers), so SaveForge counts its own: each "Key service:" line's "(N requests)", kept
+# a day in key-use.json, and the block GarlicSaves announced with its Retry-After (up to a day: the client itself only
+# waits an hour, garlic.LimitStore). The page's GarlicSaves board shows both, so a block is never a surprise.
+KEY_USE_FILE = DATA / 'key-use.json'
+KEY_USE = {'times': [], 'blockedUntil': 0.0, 'loaded': False}
+KEY_USE_LOCK = threading.Lock()
+
+
+def _key_use_load():
+    if KEY_USE['loaded']:
+        return
+    KEY_USE['loaded'] = True
+    try:
+        d = json.loads(KEY_USE_FILE.read_text('utf-8'))
+        KEY_USE['times'] = [float(t) for t in d.get('times', []) if isinstance(t, (int, float))][-5000:]
+        KEY_USE['blockedUntil'] = float(d.get('blockedUntil') or 0)
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+
+
+def key_use_note(msg):
+    """Count a key line's requests, and a block GarlicSaves announced."""
+    now = time.time()
+    n = re.search(r'\((\d+) requests?\b', msg)
+    block = re.search(r'rate limited by GarlicSaves \(retry after (\d+) s\)', msg)
+    if not n and not block:
+        return
+    with KEY_USE_LOCK:
+        _key_use_load()
+        if n:
+            KEY_USE['times'] = [t for t in KEY_USE['times'] if now - t < 86400] + [now] * min(int(n.group(1)), 20)
+        if block:
+            KEY_USE['blockedUntil'] = max(KEY_USE['blockedUntil'], now + min(int(block.group(1)), 86400))
+        try:
+            KEY_USE_FILE.write_text(json.dumps({'times': KEY_USE['times'], 'blockedUntil': KEY_USE['blockedUntil']}), 'utf-8')
+        except OSError:
+            pass
+
+
+def key_use():
+    """{'hour', 'day': key requests this SaveForge sent, 'blockedFor': seconds GarlicSaves said this sign-in is blocked
+    for (0: none known)}."""
+    now = time.time()
+    with KEY_USE_LOCK:
+        _key_use_load()
+        t = KEY_USE['times']
+        left = KEY_USE['blockedUntil'] - now
+    try:
+        left = max(left, float(G.limit_left()) if G.limited() else 0)
+    except Exception:
+        pass
+    return {'hour': sum(1 for x in t if now - x < 3600), 'day': sum(1 for x in t if now - x < 86400), 'blockedFor': int(max(0, left))}
+
+
 def key_line(msg):
     """The transfer-key relay's line for the job log. A key that came too late or not at all during a send-back also
     marks the job (keyBusy), for the Send back step's note (issue #48): the PS5 gives up after about 30 seconds and can
     show NW-102254-4 while GarlicSaves' key service is busy. The first file that moves clears it."""
     log(msg)
+    key_use_note(msg)
     if msg.startswith('Key service: your PS5 answered'):       # the user's own worker gave the keys (1.56.0)
         own_did('keys')
         return
@@ -10621,7 +10677,8 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/pending-decrypt':
             return self._send(200, {'pending': pending_decrypt_public()})
         if path == '/api/garlic/stats':                # GarlicSaves right now, for a waiting line or a GarlicSaves problem card (1.59.0)
-            return self._send(200, GARLIC_STATS.get())
+            got = GARLIC_STATS.get()
+            return self._send(200, dict(got, mine=key_use()) if isinstance(got, dict) else got)   # SaveForge: this sign-in's own use
         if path == '/api/key-check':                   # the Send back step, before it says to delete the PS5 save (1.56.0)
             return self._send(200, key_service_check())
         if path == '/api/firewall':                    # Windows only: the inbound rules pairing needs, the network profile, third-party firewalls (read only)

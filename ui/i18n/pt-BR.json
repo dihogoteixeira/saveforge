@@ -10610,5 +10610,10 @@
 "The PS5 tries again by itself while Data Transfer stays open. If it keeps stopping, cancel and send again when GarlicSaves’ queue is shorter. Your save is safe on this computer.": "O PS5 tenta de novo sozinho enquanto a Transferência de dados estiver aberta. Se continuar parando, cancele e envie de novo quando a fila do GarlicSaves estiver menor. Seu save está seguro neste computador.",
 "Send the originals, keep my edits": "Enviar os originais, guardando as edições",
 "Send the saves as they were downloaded? SaveForge first keeps a copy of this download with your edits, so you can open it and send them later.": "Enviar os saves como foram baixados? Antes, o SaveForge guarda uma cópia deste download com as suas edições, para você abrir e enviar depois.",
-"Your edits are kept in a copy of this download. Putting the originals back to send…": "Suas edições foram guardadas numa cópia deste download. Colocando os originais para enviar…"
+"Your edits are kept in a copy of this download. Putting the originals back to send…": "Suas edições foram guardadas numa cópia deste download. Colocando os originais para enviar…",
+"Your account": "Sua conta",
+"Blocked": "Bloqueada",
+"GarlicSaves limited it for too many requests. Free again in about {0}.": "O GarlicSaves limitou por excesso de pedidos. Libera em cerca de {0}.",
+"Key requests in the last hour": "Pedidos de chave na última hora",
+"{0} in 24 h. GarlicSaves doesn’t say its limit: each PS5 try uses 2 to 4.": "{0} em 24 h. O GarlicSaves não informa o limite: cada tentativa do PS5 usa de 2 a 4."
 }
