@@ -231,7 +231,10 @@ def advertise_setting(value):
 
 
 def derive_session(sock, oracle_host, oracle_port, client_value, server_value):
-    return derive_with_oracle(oracle_host, oracle_port, client_value, server_value)
+    # SaveForge: the PS5's own connection is watched while the keys wait in GarlicSaves' queue (DT_ORACLE_WAIT), so a
+    # long wait ends at once when the PS5 gives up, and otherwise its place in the queue is kept instead of being
+    # dropped at 30 s while the PS5 is still waiting.
+    return derive_with_oracle(oracle_host, oracle_port, client_value, server_value, peer=sock)
 
 
 LAST_SEARCH = [None, 0.0]           # (address, monotonic time) of the console's latest SRCH

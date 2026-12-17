@@ -6159,3 +6159,55 @@ details.sp-fold > summary .cp3-picked { margin-inline-start: auto; }
 .lm-check { width: 12px; height: 10px; fill: none; stroke: #ff7a52; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
 .lm-list [aria-selected="true"] .lm-check { visibility: visible; }
 .lm-sep { height: 1px; margin: .35rem .4rem; background: var(--sg-line-2); }
+
+/* SaveForge: a job's steps as a CI pipeline (GitLab style). Each status has its own icon shape, so colour is never the
+   only cue (colour-vision modes included). */
+.sf-job { --pp-ok: #2da160; --pp-run: #428fdc; --pp-wait: #d99530; --pp-fail: #ec5941; --pp-off: #89888d; }
+.sf-pipe-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.sf-pipe-head .stage { flex: 1 0 100%; }
+.sf-pipe-kind { font-size: var(--sg-text-label); font-weight: 600; color: var(--sg-text-2); }
+.sf-pipe-time { margin-left: auto; font-size: var(--sg-text-label); color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
+.sf-badge { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem .2rem .3rem; border-radius: var(--sg-radius-pill);
+  border: 1px solid currentColor; font-size: var(--sg-text-label); font-weight: 650; line-height: 1.2; }
+.sf-b-passed { color: var(--pp-ok); background: rgb(45 161 96 / .12); }
+.sf-b-running { color: var(--pp-run); background: rgb(66 143 220 / .12); }
+.sf-b-pending { color: var(--pp-wait); background: rgb(217 149 48 / .12); }
+.sf-b-failed { color: var(--pp-fail); background: rgb(236 89 65 / .12); }
+.sf-pi { display: inline-grid; place-items: center; flex: none; width: 1.15rem; height: 1.15rem; }
+.sf-pi svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sf-pi-running svg .arc { fill: currentColor; stroke: none; }
+.sf-pi-created svg circle { stroke-dasharray: 2.2 2.2; }
+.sf-pi-passed, .sf-st-passed .sf-pi { color: var(--pp-ok); }
+.sf-pi-running, .sf-st-running .sf-pi { color: var(--pp-run); }
+.sf-pi-pending, .sf-st-pending .sf-pi { color: var(--pp-wait); }
+.sf-pi-failed, .sf-st-failed .sf-pi { color: var(--pp-fail); }
+.sf-pi-created, .sf-st-created .sf-pi { color: var(--pp-off); }
+.sf-st-running .sf-pi svg { animation: sf-spin 1.6s linear infinite; }
+@keyframes sf-spin { to { transform: rotate(360deg); } }
+
+.stages.sf-pipe { display: flex; flex-wrap: nowrap; gap: 0; margin: .25rem 0 0; padding: .9rem .25rem .25rem; overflow-x: auto;
+  border-top: 1px solid var(--sg-line-1); }
+.stages.sf-pipe li { position: relative; flex: 1 1 0; min-width: 6.5rem; display: grid; justify-items: center; align-content: start;
+  gap: .35rem; padding: 0 .35rem; text-align: center; color: var(--sg-text-3); line-height: 1.3; }
+.stages.sf-pipe li::before { display: none; }
+.stages.sf-pipe li::after { content: ""; position: absolute; z-index: 0; top: calc(.75rem - 1px); right: calc(50% + .9rem);
+  width: calc(100% - 1.8rem); height: 2px; border-radius: 2px; background: var(--sg-line-2); }
+.stages.sf-pipe li:first-child::after { display: none; }
+.stages.sf-pipe li.sf-st-passed::after, .stages.sf-pipe li[aria-current]::after { background: var(--pp-ok); }
+.stages.sf-pipe .sf-pi { position: relative; z-index: 1; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--sg-surface-1); }
+.stages.sf-pipe li.sf-st-passed { color: var(--sg-text-2); }
+.stages.sf-pipe li[aria-current] { color: var(--sg-text-1); font-weight: 600; }
+.stages.sf-pipe li .m { font-size: .75rem; font-weight: 500; color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
+.stages.sf-pipe li.sf-st-failed .sf-st-n { color: var(--pp-fail); }
+.sf-job-failed { border-color: rgb(236 89 65 / .35); }
+
+@media (max-width: 640px) {
+  .stages.sf-pipe { flex-direction: column; overflow: visible; padding-left: 0; }
+  .stages.sf-pipe li { grid-template-columns: 1.5rem 1fr auto; justify-items: start; align-items: center; column-gap: .65rem;
+    min-width: 0; padding: .3rem 0; text-align: left; }
+  .stages.sf-pipe li::after { top: auto; bottom: calc(50% + .75rem); right: auto; left: calc(.75rem - 1px); width: 2px; height: calc(100% - 1.5rem); }
+}
+@media (prefers-reduced-motion: reduce) { .sf-st-running .sf-pi svg { animation: none; } }
+@media (forced-colors: active) { .stages.sf-pipe li::after { background: CanvasText; } }
+.job .sf-pipe-head .stage::before { display: none; }
+.sf-job { gap: var(--sg-space-4); }

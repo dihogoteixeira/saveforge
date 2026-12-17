@@ -5757,7 +5757,7 @@ KEY_RETRY_WAIT = 5                      # seconds before the one automatic secon
 # at most this long; when the PS5 gave up, the download tries again by itself (QUEUE_RETRY_WAITS apart, the last one on
 # and on, or once GarlicSaves' rate limit is over) for as long as the queue-wait setting allows. Each new try is one new
 # key job at GarlicSaves (a new handshake has new values), so they are spaced out.
-KEY_HOLD = 120
+KEY_HOLD = 240
 QUEUE_RETRY_WAITS = (5, 15, 30, 60)
 
 
@@ -8412,6 +8412,9 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
            'DT_AUTO_POWER': '1', 'DT_PORT': str(DT_PORTS['command']), 'DT_DATA_PORT': str(DT_PORTS['data']),
            'DT_DISCOVERY_PORT': str(DT_PORTS['discovery']), "DT_HOST_NAME": "SaveForge",
            'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': str(relay().port), 'DT_SYSTEM_VERSION': c['firmware']}
+    # SaveForge: the send-back's key requests keep their place in GarlicSaves' queue as a download's do (oracle_env),
+    # instead of being dropped after 30 s while the PS5 still waits; the transfer code stops waiting once the PS5 closes.
+    env.update(oracle_env())
     if sys.platform.startswith('linux'):    # linuxsend-160: the PS5 the search listener's report is about (no answer to it)
         env['DT_CONSOLE_HOST'] = c['host']
     if not INPROC:      # portleft-160: the tool ends when its standard input does, so it never outlives this engine

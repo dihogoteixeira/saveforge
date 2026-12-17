@@ -24913,7 +24913,7 @@
     // SaveForge (experimental, not tested on a PS5): HOUSES. Every home the game has (the story safehouses, Jason's
     // first one from chapter 1 among them) in one place, given with the same write as the experimental list below.
     const homes = G.properties.filter(p => p.kind === 'safehouse');
-    const homeNote = p => /jason/i.test(p.name || '') || /jason/i.test(p.label || '') ? `<p class="note sf-home-note">${esc('Jason’s first house, from chapter 1. Owning it again puts the property back in your save, but the house in the world follows the story’s progress, so the game may still not show it or let you in. Keep a backup.')}</p>` : '';
+    const homeNote = p => /jason/i.test(p.name || '') || /jason/i.test(p.label || '') ? `<p class="note sf-home-note">${esc('Jason’s first house, from chapter 1. Tested on a PS5: the property comes back to your save, but the house on the map stays burned. The map follows the story’s progress, and SaveForge can’t change that part yet.')}</p>` : '';
     const housesHTML = homes.length ? `<div class="group sf-homes"><div class="section-head"><h3>${esc('Houses')}</h3>${riskTag('experimental')}
         <p>${esc('SaveForge only. The game doesn’t sell houses: missions give them. Pick any of its homes here to own it, with nothing paid. Missions decide which safehouse you have and when, so this can break the story.')}</p></div>
       ${exp ? `<ul class="ga-prop-grid">${homes.map(p => item(p).replace(/<\/li>$/, homeNote(p) + "</li>")).join('')}</ul>` : `<p class="note">${esc('Turn Experimental on at the top of the Garage tab to pick a house.')}</p>`}</div>` : '';
@@ -30722,7 +30722,7 @@
           // the PS5 closed before any file (NO_FILES): what it means and what to do come first, before the steps; it stays
           // when the PS5 connects again (sendRefusal), until a file moves
           const refusal = sendRefusal(job), noFiles = !!refusal;
-          html = `<div class="job"><div class="stage">${esc(stage)}</div>
+          html = `<div class="job sf-job">${pipeHead(job, stage)}
             ${noFiles ? uploadNoFilesHelp(refusal.hint, refusal) : ''}
             ${JOB_TIME[job.kind] && !noFiles && !jobWaitsInLine(job) ? st3Time(JOB_TIME[job.kind]) : ''}
             ${p ? `<div class="detail">${p.total ? `File ${p.files} of ${p.total}` : `${p.files} files so far`}</div>` : ''}
@@ -30754,13 +30754,14 @@
           const refusal = kinds.includes('upload') ? sendRefusal(job) : null;     // the PS5's refusal earlier in this send
           html = (kinds.includes('upload') ? sendFailedSafe(st, job) : '')
             + (refusal ? `<div class="job">${uploadNoFilesHelp(refusal.hint, refusal)}</div>` : '')
+            + (STAGES[job.kind] ? `<div class="job sf-job sf-job-failed">${pipeHead(job, '')}${stageList(job)}</div>` : '')
             + jobProblem({...job.error, slot: job.error?.slot || job.slotFile, log: job.log || []}, job.kind, 'job|' + (job.id ?? '') + '|' + (job.error?.code || ''))
             + closeOk(job, true);
         } else if (job.status === 'done') {
           // 1.62.0 (lucianpc, GitHub #427): a look written without its drawing data says why under Show details (the job's
           // log has the "because" line), which a finished job didn't show at all
           const skipNote = job.kind === 'patch' ? clSkipNote((st.slots || []).find(x => x.file === job.slotFile)?.changes) : '';
-          html = `<div class="job ok"><div class="stage">${esc(stage)}</div>${backupNote(job)}${workerNote(job)}</div>`
+          html = `<div class="job ok sf-job">${pipeHead(job, stage)}${stageList(job)}${backupNote(job)}${workerNote(job)}</div>`
             + skipNote + (skipNote.includes('cl-skip') ? logBlock(job) : '');
         }
       }
@@ -30797,15 +30798,45 @@
   // save is back on the PS5", as done)
   const STAGE_NEXT = {console_connected: 'Next: the PS5 connects', transferring: 'Next: SaveForge sends your save',
     uploaded: 'Last: the PS5 confirms it took every file'};
+  // SaveForge: a job's steps drawn as a CI pipeline (GitLab style): each step a status icon (passed, running, pending
+  // while it waits in a queue, failed, not started yet) joined by a line, the current one with its time so far.
+  const PIPE_ICON = {
+    passed: '<path d="M4.8 8.3l2.1 2.1 4.3-4.6"/>',
+    running: '<path class="arc" d="M8 2.5a5.5 5.5 0 0 1 0 11z"/>',
+    pending: '<path d="M6.3 5.3v5.4M9.7 5.3v5.4"/>',
+    failed: '<path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>',
+    created: ''};
+  const PIPE_WORD = {passed: 'Passed', running: 'Running', pending: 'Waiting in line', failed: 'Failed', created: 'Not started'};
+  const PIPE_KIND = {pair: 'Pairing', download: 'Download', upload: 'Send back', patch: 'Save edits', 'send-prep': 'Getting the save ready',
+    recover: 'Recover', repack: 'Repack', 'enc-open': 'Open encrypted save', 'enc-export': 'Export encrypted save', redecrypt: 'Decrypt again'};
+  const PIPE_WAITS = ['key_queue_wait', 'line_wait', 'key_gate', 'key_rate_wait', 'key_retry', 'pair_key_retry'];
+  const pipeIcon = st => `<span class="sf-pi sf-pi-${st}" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6"/>${PIPE_ICON[st]}</svg></span>`;
+  const pipeStateOf = job => job.status === 'error' ? 'failed' : job.status === 'done' ? 'passed'
+    : job.queue || PIPE_WAITS.includes(job.stage) ? 'pending' : 'running';
+  // the pipeline's header: its status badge, what it is, how long it has run
+  function pipeHead(job, stage) {
+    const st = pipeStateOf(job);
+    return `<div class="sf-pipe-head">${`<span class="sf-badge sf-b-${st}">${pipeIcon(st)}<span>${esc(PIPE_WORD[st])}</span></span>`}
+      ${PIPE_KIND[job.kind] ? `<span class="sf-pipe-kind">${esc(PIPE_KIND[job.kind])}</span>` : ''}
+      ${job.status === 'running' && job.elapsed != null ? `<span class="sf-pipe-time m">${esc(ago(job.elapsed))}</span>` : ''}
+      ${stage ? `<div class="stage">${esc(stage)}</div>` : ''}</div>`;
+  }
   function stageList(job) {
     const all = STAGES[job.kind], list = ['upload', 'send-prep'].includes(job.kind) && !job.encrypts ? all.filter(k => k !== 'encrypting') : all;
+    if (!list) return '';
     const where = job.stage === 'line_wait' ? (job.kind === 'upload' ? 'waiting_console' : 'connecting') : STAGE_AT[job.stage] || job.stage;
-    const at = list ? list.indexOf(where) : -1;
+    let at = list.indexOf(where);
+    if (job.status === 'done') at = list.length;
     if (at < 0) return '';
+    const now = pipeStateOf(job);
     // the step under way with how long it has taken so far (state.job.stageElapsed), so a long wait doesn't look frozen
-    const took = i => i === at && job.status === 'running' && job.stageElapsed != null ? ` <span class="m">${esc(ago(job.stageElapsed))}</span>` : '';
+    const took = i => i === at && job.status === 'running' && job.stageElapsed != null ? `<span class="m">${esc(ago(job.stageElapsed))}</span>` : '';
     const name = (k, i) => i > at && job.kind === 'upload' && STAGE_NEXT[k] ? STAGE_NEXT[k] : STAGE[k];
-    return `<ol class="stages">${list.map((k, i) => `<li${i < at ? ' class="done"' : i === at ? ' aria-current="step"' : ' class="next"'}>${esc(name(k, i))}${took(i)}</li>`).join('')}</ol>`;
+    const stOf = i => i < at ? 'passed' : i === at ? now : 'created';
+    return `<ol class="stages sf-pipe" aria-label="${esc(T('Steps'))}">${list.map((k, i) => {
+      const st = stOf(i);
+      return `<li class="sf-st sf-st-${st}${i < at ? ' done' : i > at ? ' next' : ''}"${i === at ? ' aria-current="step"' : ''} title="${esc(T(PIPE_WORD[st]))}">${pipeIcon(st)}<span class="sf-st-n">${esc(name(k, i))}</span>${took(i)}</li>`;
+    }).join('')}</ol>`;
   }
 
   // The SaveForge line (state.job.line): a job waiting for its turn before SaveForge asks GarlicSaves. Its place and
