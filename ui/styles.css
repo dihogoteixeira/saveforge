@@ -6260,3 +6260,9 @@ details.sp-fold > summary .cp3-picked { margin-inline-start: auto; }
 .sfb-npc-t { display: grid; gap: .1rem; }
 .sfb-npc-t small { font-size: .72rem; color: var(--sg-text-3); }
 .support-nudge { display: none !important; }
+.sfb-group { display: grid; align-content: start; gap: .4rem; }
+.sfb-more { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sfb-chip { padding: .3rem .6rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2); background: var(--sg-surface-1);
+  color: var(--sg-text-2); font: inherit; font-size: .78rem; cursor: pointer; }
+.sfb-chip:hover:not(:disabled), .sfb-chip.is-on { border-color: var(--sg-coral); color: var(--sg-text-1); }
+.sfb-chip:disabled { opacity: .55; cursor: not-allowed; }

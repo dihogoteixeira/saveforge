@@ -10601,5 +10601,6 @@
 "Pick a body and SaveForge sets the sliders for it. The 3D view shows it right away, and nothing is written until you save. Not tested on a PS5: keep a backup.": "Escolha um corpo e o SaveForge ajusta os controles para ele. A visão 3D mostra na hora, e nada é gravado até você salvar. Não testado num PS5: mantenha um backup.",
 "Body type staged. Check the 3D view; it is written when you save.": "Tipo de corpo preparado. Confira na visão 3D; ele é gravado quando você salvar.",
 "{0}’s body staged. See it in the Wardrobe’s 3D view; it is written when you save.": "Corpo de {0} preparado. Veja na visão 3D do Guarda-roupa; ele é gravado quando você salvar.",
-"Muscles": "Músculos"
+"Muscles": "Músculos",
+"Same base body, other skin and details:": "Mesma base de corpo, outra pele e detalhes:"
 }

@@ -11170,7 +11170,7 @@
     const seen = new Map();
     for (const p of [...list].sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name))) {
       const g = seen.get(p.build);
-      if (!g) seen.set(p.build, {lead: p, more: []}); else if (g.more.length < 3) g.more.push(p.name);
+      if (!g) seen.set(p.build, {lead: p, more: []}); else g.more.push(p);
     }
     return [...seen.values()].sort((x, y) => rank(x.lead) - rank(y.lead)).slice(0, 12);
   }
@@ -11184,8 +11184,8 @@
     const cur = pick?.preset && (pick.parts || []).length === 1 && pick.parts[0] === 'body' ? pick.preset : '';
     const npcHtml = npcs.length ? `<h5 class="sfb-sub">${esc('Another man’s body')}</h5>
       <p class="note">${esc('Jason gets that character’s body shape and keeps his own face, hair and skin. See it in 3D in the Wardrobe before you save.')}</p>
-      <div class="sfb-npcs">${npcs.map(g => `<button type="button" class="sfb-npc${cur === g.lead.id ? ' is-on' : ''}" data-act="cl-bb-npc" data-id="${esc(g.lead.id)}" data-who="${who}" aria-pressed="${cur === g.lead.id}" ${dis}>
-        <span class="sfb-av" aria-hidden="true">${esc((g.lead.name || '?').charAt(0))}</span><span class="sfb-npc-t"><strong data-no-i18n>${esc(g.lead.name)}</strong>${g.more.length ? `<small><span>${esc('Same build:')}</span> <span data-no-i18n>${esc(g.more.join(', '))}</span></small>` : ''}</span></button>`).join('')}</div>` : '';
+      <div class="sfb-npcs">${npcs.map(g => `<div class="sfb-group"><button type="button" class="sfb-npc${cur === g.lead.id ? ' is-on' : ''}" data-act="cl-bb-npc" data-id="${esc(g.lead.id)}" data-who="${who}" aria-pressed="${cur === g.lead.id}" ${dis}>
+        <span class="sfb-av" aria-hidden="true">${esc((g.lead.name || '?').charAt(0))}</span><span class="sfb-npc-t"><strong data-no-i18n>${esc(g.lead.name)}</strong>${g.more.length ? `<small>${esc('Same base body, other skin and details:')}</small>` : ''}</span></button>${g.more.length ? `<div class="sfb-more">${g.more.map(m => `<button type="button" class="sfb-chip${cur === m.id ? ' is-on' : ''}" data-act="cl-bb-npc" data-id="${esc(m.id)}" data-who="${who}" aria-pressed="${cur === m.id}" ${dis}><span data-no-i18n>${esc(m.name)}</span></button>`).join('')}</div>` : ''}</div>`).join('')}</div>` : '';
     return `<div class="cl-bb sfb"><div class="cl-sl-head"><h4>${esc('Body types')}</h4><span class="risk caution">${sign('caution')}${esc('Experimental')}</span></div>
       <p class="note">${esc('Pick a body and SaveForge sets the sliders for it. The 3D view shows it right away, and nothing is written until you save. Not tested on a PS5: keep a backup.')}</p>
       <div class="sfb-cards">${cards}</div><div class="row">${b3dButton(who)}</div>${npcHtml}</div>`;
