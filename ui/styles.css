@@ -6266,3 +6266,17 @@ details.sp-fold > summary .cp3-picked { margin-inline-start: auto; }
   color: var(--sg-text-2); font: inherit; font-size: .78rem; cursor: pointer; }
 .sfb-chip:hover:not(:disabled), .sfb-chip.is-on { border-color: var(--sg-coral); color: var(--sg-text-1); }
 .sfb-chip:disabled { opacity: .55; cursor: not-allowed; }
+.sfb-group { padding: .6rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2); background: var(--sg-surface-2); }
+.sfb-person { display: flex; align-items: center; gap: .55rem; }
+.sfb-person .npcf, .sfb-person .sfb-av { inline-size: 3rem; block-size: 3rem; min-inline-size: 3rem; min-block-size: 3rem; }
+.sfb-person .npcf-img { --pa-c: #ff7a59; }
+.sfb-person.is-small .npcf, .sfb-person.is-small .sfb-av { inline-size: 2.25rem; block-size: 2.25rem; min-inline-size: 2.25rem; min-block-size: 2.25rem; font-size: .8rem; }
+.sfb-pick { flex: 1; padding: .45rem .7rem; text-align: left; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
+  background: var(--sg-surface-1); color: var(--sg-text-1); font: inherit; font-weight: 650; cursor: pointer; }
+.sfb-person.is-small .sfb-pick { font-size: .8rem; font-weight: 600; }
+.sfb-pick:hover:not(:disabled), .sfb-person.is-on .sfb-pick { border-color: var(--sg-coral); }
+.sfb-person.is-on .sfb-pick { box-shadow: inset 0 0 0 1px var(--sg-coral); }
+.sfb-pick:disabled { opacity: .55; cursor: not-allowed; }
+.sfb-same { font-size: .72rem; color: var(--sg-text-3); }
+.sfb-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .4rem; }
+.sfb-npcs { grid-template-columns: 1fr; }

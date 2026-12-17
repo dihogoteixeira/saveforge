@@ -11181,11 +11181,15 @@
         <span class="sfb-name">${esc(k === 'own' && who !== 'jason' ? 'Own' : name)}</span><span class="sfb-desc">${esc(desc)}</span>
         <span class="sfb-meter"><span>${esc('Muscles')}</span>${bar(mu, 'mu')}</span><span class="sfb-meter"><span>${esc('Body fat')}</span>${bar((wt + 1) / 2, 'fat')}</span></button>`).join('');
     const npcs = who === 'jason' && R ? sfNpcBodies(R, who) : [];
+    if (npcs.length) npcfLoad();                           // the faces' list, if the 3D models' hasn't brought it
+    // one person: their face (bigger on hover, focus or tap: ui/npcfaces.js) and the button that takes their body
+    const person = (p, small) => `<div class="sfb-person${small ? ' is-small' : ''}${cur === p.id ? ' is-on' : ''}">${npcfFace(p, `<span class="sfb-av" aria-hidden="true">${esc((p.name || '?').charAt(0))}</span>`)}
+      <button type="button" class="sfb-pick" data-act="cl-bb-npc" data-id="${esc(p.id)}" data-who="${who}" aria-pressed="${cur === p.id}" ${dis}><span data-no-i18n>${esc(p.name)}</span></button></div>`;
     const cur = pick?.preset && (pick.parts || []).length === 1 && pick.parts[0] === 'body' ? pick.preset : '';
     const npcHtml = npcs.length ? `<h5 class="sfb-sub">${esc('Another man’s body')}</h5>
       <p class="note">${esc('Jason gets that character’s body shape and keeps his own face, hair and skin. See it in 3D in the Wardrobe before you save.')}</p>
-      <div class="sfb-npcs">${npcs.map(g => `<div class="sfb-group"><button type="button" class="sfb-npc${cur === g.lead.id ? ' is-on' : ''}" data-act="cl-bb-npc" data-id="${esc(g.lead.id)}" data-who="${who}" aria-pressed="${cur === g.lead.id}" ${dis}>
-        <span class="sfb-av" aria-hidden="true">${esc((g.lead.name || '?').charAt(0))}</span><span class="sfb-npc-t"><strong data-no-i18n>${esc(g.lead.name)}</strong>${g.more.length ? `<small>${esc('Same base body, other skin and details:')}</small>` : ''}</span></button>${g.more.length ? `<div class="sfb-more">${g.more.map(m => `<button type="button" class="sfb-chip${cur === m.id ? ' is-on' : ''}" data-act="cl-bb-npc" data-id="${esc(m.id)}" data-who="${who}" aria-pressed="${cur === m.id}" ${dis}><span data-no-i18n>${esc(m.name)}</span></button>`).join('')}</div>` : ''}</div>`).join('')}</div>` : '';
+      <div class="sfb-npcs">${npcs.map(g => `<div class="sfb-group">${person(g.lead, false)}${g.more.length ? `<small class="sfb-same">${esc('Same base body, other skin and details:')}</small>
+        <div class="sfb-more">${g.more.map(m => person(m, true)).join('')}</div>` : ''}</div>`).join('')}</div>` : '';
     return `<div class="cl-bb sfb"><div class="cl-sl-head"><h4>${esc('Body types')}</h4><span class="risk caution">${sign('caution')}${esc('Experimental')}</span></div>
       <p class="note">${esc('Pick a body and SaveForge sets the sliders for it. The 3D view shows it right away, and nothing is written until you save. Not tested on a PS5: keep a backup.')}</p>
       <div class="sfb-cards">${cards}</div><div class="row">${b3dButton(who)}</div>${npcHtml}</div>`;
@@ -11632,7 +11636,7 @@
         if (base && !set.size) set = NF.faces(await m3dFetchJson(new URL('thumbs/npc/manifest.json', base).href, {waits: [1500]}));   // their own list
       } catch { /* no faces: the initials */ }
       Object.assign(NPCF, {base, set, busy: false});
-      if (set.size && S.tab === 'npcswap') { S.mainKey = ''; renderMain(); }
+      if (set.size && ['npcswap', 'body'].includes(S.tab)) { S.mainKey = ''; renderMain(); }
     })();
   }
   // a model's face picture ('' for none)
