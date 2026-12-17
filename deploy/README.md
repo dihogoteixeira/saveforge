@@ -75,8 +75,9 @@ credenciais.
 
 ### 6. Primeiro acesso
 
-Abra uma vez `https://saveforge-app.slashicorp.com.br/?sg_token=<token>`. O app grava um cookie de sessão e tira o
-token da barra de endereço. Depois disso basta abrir `https://saveforge-app.slashicorp.com.br`.
+Abra `https://saveforge-app.slashicorp.com.br` (ou `http://<IP do nó>:7283` na rede de casa). Aparece a tela
+**Entrar no SaveForge**: digite o token uma vez e o navegador fica com um cookie de sessão. Um token errado espera um
+segundo antes de responder, para atrasar tentativas.
 
 ## Rede e portas
 

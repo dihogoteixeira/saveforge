@@ -125,6 +125,40 @@ SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) els
 CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>SaveForge</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
                '<h1>This SaveForge page has closed</h1><p>Open SaveForge again from its app.</p></body>').encode('utf-8')
+# SaveForge: the sign-in page of a server copy (SAVEGARAGE_TOKEN set, not the desktop app): the token is typed once and
+# sent in a POST to /login, never in the address, and the page answers in Portuguese or English (Accept-Language).
+LOGIN_TEXT = {
+    'pt': ('Entrar no SaveForge', 'Este editor está protegido. Digite o token de acesso para continuar.', 'Token de acesso',
+           'Entrar', 'Token incorreto. Confira e tente de novo.',
+           'Você só precisa fazer isso uma vez neste navegador.'),
+    'en': ('Sign in to SaveForge', 'This editor is protected. Type the access token to go on.', 'Access token',
+           'Sign in', 'That token is wrong. Check it and try again.',
+           'You only need to do this once in this browser.')}
+LOGIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+
+def login_page(lang_header, wrong=False):
+    lang = 'pt' if re.match(r'\s*pt\b', lang_header or '', re.I) else 'en'
+    title, lead, label, button, error, note = LOGIN_TEXT[lang]
+    err = '<p class="err" role="alert">%s</p>' % error if wrong else ''
+    return ('<!doctype html><html lang="%s"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="color-scheme" content="dark"><title>SaveForge</title><style>'
+            'body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14132e;color:#f8f0e8;font:16px/1.5 system-ui,sans-serif}'
+            'main{width:min(26rem,calc(100vw - 3rem))}'
+            'h1{font-size:1.75rem;line-height:1.15;margin:1rem 0 .5rem;letter-spacing:-.01em}p{margin:0 0 1.25rem;color:#cfc8de}'
+            'label{display:block;font-weight:600;margin-bottom:.4rem}'
+            'input{box-sizing:border-box;width:100%%;padding:.75rem .9rem;border-radius:12px;border:1px solid #3b3760;background:#1d1b40;color:#f8f0e8;font:inherit}'
+            'input:focus,button:focus-visible{outline:2px solid #ff689b;outline-offset:2px}'
+            'button{margin-top:1rem;width:100%%;padding:.8rem;border:0;border-radius:999px;font:600 1rem system-ui,sans-serif;color:#1a1020;'
+            'background:linear-gradient(100deg,#fa2889,#fd5d62 55%%,#ff943c);cursor:pointer}'
+            '.err{color:#ff8a9a;font-weight:600}.note{font-size:.9rem;color:#9c96b5;margin-top:1rem}'
+            '</style><main><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="56" height="56" aria-hidden="true"><defs><linearGradient id="sf-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1a3f"/><stop offset="1" stop-color="#0f0d24"/></linearGradient><linearGradient id="sf-hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fa2889"/><stop offset=".55" stop-color="#fd5d62"/><stop offset="1" stop-color="#ff943c"/></linearGradient></defs><rect width="56" height="56" aria-hidden="true" rx="114" fill="url(#sf-bg)"/><path d="M150 116 h170 l50 50 v164 a18 18 0 0 1 -18 18 h-202 a18 18 0 0 1 -18 -18 v-196 a18 18 0 0 1 18 -18z" fill="url(#sf-hot)"/><rect x="186" y="116" width="118" height="70" rx="8" fill="#1d1a3f"/><rect x="262" y="128" width="26" height="46" rx="5" fill="url(#sf-hot)"/><rect x="172" y="232" width="168" height="94" rx="10" fill="#fff4ec"/><path d="M96 372 h320 l-30 34 h-90 v26 h52 v26 h-184 v-26 h52 v-26 h-90z" fill="#e9e6ff"/><path d="M392 96 l10 26 26 10 -26 10 -10 26 -10 -26 -26 -10 26 -10z" fill="#ffd166"/></svg><h1>%s</h1><p>%s</p>%s'
+            '<form method="post" action="/login"><label for="token">%s</label>'
+            '<input id="token" name="token" type="password" autocomplete="current-password" required autofocus maxlength="200">'
+            '<button type="submit">%s</button></form><p class="note">%s</p></main></html>'
+            % (lang, title, lead, err, label, button, note)).encode('utf-8')
+
+
 # the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
 # a module script with nosniff refuses)
 STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -10367,6 +10401,21 @@ class H(BaseHTTPRequestHandler):
                     break
         return got is not None and secrets.compare_digest(got.encode('utf-8', 'replace'), TOKEN.encode('ascii'))
 
+    def _login(self):
+        """POST /login (SaveForge, a server copy): the sign-in page's form. The right token sets the session cookie and goes
+        to the editor; a wrong one waits a second (so guessing is slow) and shows the page again."""
+        if not self._local_only(token=False):       # the network, Host and Origin checks still apply
+            return self._send(403, {'error': 'forbidden'})
+        n = int(self.headers.get('Content-Length') or 0)
+        if not 0 < n <= 1024:
+            return self._send(400, {'error': 'bad_request'})
+        given = (parse_qs(self.rfile.read(n).decode('utf-8', 'replace')).get('token') or [''])[0].strip()
+        if not secrets.compare_digest(given.encode('utf-8', 'replace'), TOKEN.encode('ascii')):
+            time.sleep(1)
+            return self._send(401, raw=login_page(self.headers.get('Accept-Language'), wrong=True), ctype='text/html; charset=utf-8',
+                              headers={'Content-Security-Policy': LOGIN_CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin'})
+        return self._start_session(given)
+
     def _start_session(self, given):
         """GET /?sg_token=<token>: a desktop app opens the page with its token. Sets the session cookie and goes on to
         the page, so the token doesn't stay in the address bar."""
@@ -10425,6 +10474,9 @@ class H(BaseHTTPRequestHandler):
             return self._start_session(parse_qs(url.query)['sg_token'][0])
         if not self._local_only():
             if TOKEN and not path.startswith('/api/') and self._local_only(token=False):
+                if not DESKTOP:                     # SaveForge on a server: the sign-in page, not "closed"
+                    return self._send(401, raw=login_page(self.headers.get('Accept-Language')), ctype='text/html; charset=utf-8',
+                                      headers={'Content-Security-Policy': LOGIN_CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin'})
                 return self._send(403, raw=CLOSED_PAGE, ctype='text/html; charset=utf-8')
             return self._send(403, {'error': 'forbidden'})
         if path.startswith(('/api/xbox/', '/api/platform/', '/api/vodka/')):
@@ -10880,6 +10932,8 @@ class H(BaseHTTPRequestHandler):
                 scans_changed()                 # what it changed is read again, not what a poll read meanwhile
 
     def _do_post(self):
+        if TOKEN and not DESKTOP and urlsplit(self.path).path == '/login':
+            return self._login()
         if not self._local_only():
             return self._send(403, {'error': 'forbidden'})
         try:
