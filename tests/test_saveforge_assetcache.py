@@ -53,3 +53,14 @@ class AssetCache(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class KeyedBase(unittest.TestCase):
+    def test_a_keyed_cache_address_is_taken(self):
+        base = 'https://saveforge-app.example.com/assets3d-local/' + 'a' * 32 + '/'
+        self.assertEqual(models3d.index({}, None, base)['assets']['base'], base)
+
+    def test_an_odd_key_is_not(self):
+        out = models3d.index({}, None, 'https://x.example.com/assets3d-local/../etc/')
+        self.assertNotIn('assets3d-local', out['assets']['base'])
+

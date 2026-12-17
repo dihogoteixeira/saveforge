@@ -115,6 +115,9 @@ if PUBLIC_HOST:
 # sets (in the app's window or in the default browser). Other users of this computer, and programs that weren't given
 # the token, get 403. Without SAVEGARAGE_TOKEN nothing changes.
 TOKEN = os.environ.get('SAVEGARAGE_TOKEN', '')
+# SaveForge: the 3D model cache's address key with a token set (see _get): derived from the token, so it stays the same
+# across restarts and changes with it, and the token itself is never in a URL
+ASSET_KEY = __import__('hmac').new(TOKEN.encode(), b'saveforge-assets3d', 'sha256').hexdigest()[:32] if TOKEN else ''
 if TOKEN and not re.fullmatch(r'[A-Za-z0-9_-]{32,128}', TOKEN):
     raise SystemExit('SAVEGARAGE_TOKEN must be 32 to 128 letters, digits, - or _')
 COOKIE = 'sg_session_%d' % PORT                 # one per port: a browser sends 127.0.0.1's cookies to every port
@@ -10495,6 +10498,16 @@ class H(BaseHTTPRequestHandler):
         path = url.path
         if TOKEN and path == '/' and 'sg_token' in parse_qs(url.query):
             return self._start_session(parse_qs(url.query)['sg_token'][0])
+        # SaveForge: the 3D views fetch their models without cookies (credentials 'omit', made for a CDN), so with the
+        # app's token the cache is reached through a key in its address (ASSET_KEY, only given to a signed-in page by
+        # /api/models3d), from the allowed networks and hosts as everything else.
+        akey = assetcache.PREFIX + ASSET_KEY + '/'
+        if ASSET_KEY and path.startswith(akey) and self._local_only(token=False):
+            got = assetcache.get(DATA / 'assets3d-cache', unquote(path[len(akey):])) if assetcache.enabled(CFG) else None
+            if not got:
+                return self._send(404, {'error': 'not_found'})
+            return self._send(200, raw=got[0], ctype=got[1], headers={'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400',
+                                                                      'Access-Control-Allow-Origin': '*'})
         if not self._local_only():
             if TOKEN and not path.startswith('/api/') and self._local_only(token=False):
                 if not DESKTOP:                     # SaveForge on a server: the sign-in page, not "closed"
@@ -10703,9 +10716,9 @@ class H(BaseHTTPRequestHandler):
             host = (self.headers.get('Host') or '').strip().lower()
             local = None
             if assetcache.enabled(CFG) and PUBLIC_HOST and host == PUBLIC_HOST:
-                local = 'https://%s/assets3d-local/' % host                     # through the tunnel, over HTTPS
+                local = 'https://%s/assets3d-local/%s' % (host, ASSET_KEY + '/' if ASSET_KEY else '')   # through the tunnel, over HTTPS
             elif assetcache.enabled(CFG) and host.split(':')[0] in OK_HOSTS and host.endswith(':%d' % PORT):
-                local = 'http://%s/assets3d-local/' % host
+                local = 'http://%s/assets3d-local/%s' % (host, ASSET_KEY + '/' if ASSET_KEY else '')
             out = models3d.index(CFG, grant, local)
             if MAP_ART_DIR:                            # dev only: the map art served from this computer (see MAP_ART_DIR)
                 out = dict(out, mapArt='/mapart/')

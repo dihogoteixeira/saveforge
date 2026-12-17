@@ -36,7 +36,7 @@ ASSETS_BASE = re.compile(r'^(?:https://[a-z0-9.-]{1,253}(?::[0-9]{1,5})?|http://
                          r'/(?:[A-Za-z0-9._~-]+/){0,8}$')
 
 # SaveForge: this app's own cache address (engine/assetcache.py), by the host the page was opened at (app.py OK_HOSTS)
-LOCAL_BASE = re.compile(r'^(?:http://[a-z0-9.-]{1,253}:[0-9]{2,5}|https://[a-z0-9.-]{1,253})/assets3d-local/$')
+LOCAL_BASE = re.compile(r'^(?:http://[a-z0-9.-]{1,253}:[0-9]{2,5}|https://[a-z0-9.-]{1,253})/assets3d-local/(?:[0-9a-f]{32}/)?$')
 
 # extensions a model may use: three.js's GLTFLoader reads these without a decoder
 OK_EXTENSIONS = frozenset({
