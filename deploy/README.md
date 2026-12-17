@@ -34,7 +34,7 @@ kubectl apply -k deploy/k8s/bootstrap
 Gere um token de registro (vale 1 hora) e crie o segredo. O runner se registra sozinho e guarda o registro no PVC.
 
 ```bash
-gh api -X POST repos/dihogoteixeira/saveforge/actions/runners/registration-token --jq .token \
+gh api -X POST repos/dihogoteixeira/saveforge/actions/runners/registration-token --jq .token | tr -d '\n' \
   | kubectl -n saveforge create secret generic saveforge-runner-registration --from-file=token=/dev/stdin
 kubectl -n saveforge rollout restart deployment/saveforge-runner
 ```
