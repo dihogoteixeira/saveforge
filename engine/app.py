@@ -11687,6 +11687,71 @@ def say_log(msg):
         pass
 
 
+# SaveForge (k8s): a server started again (a deploy restarts the pod) comes back with the download that was open, on
+# the PS5 it was for, so the player finds their save where they left it. Only where the app runs with its token
+# (SAVEGARAGE_TOKEN, a server reached over the network); the desktop app keeps the original's own restore rules.
+KEEP_OPEN = DATA / 'open-session.json'
+
+
+def open_session_key():
+    """The open download as POST /api/open-history takes it ("YYYYMMDD-HHMMSS" or a recovery's "<download>/<id>"),
+    with the console it is for; None when nothing is open."""
+    with LOCK:
+        sess, con = STATE.get('session'), STATE.get('console')
+        if not sess or not con or STATE.get('localEdit'):
+            return None
+    path = Path(sess)
+    key = path.name if path.parent.name == 'sessions' else recovery_key(path)
+    if not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', key):
+        return None
+    return {'session': key, 'console': {k: con.get(k) for k in ('host', 'name', 'hostId', 'firmware')}}
+
+
+def keep_open_watch():
+    """Every few seconds: what is open now, written to KEEP_OPEN when it changes; removed once a PS5 is chosen and no
+    download is open (closed by the player)."""
+    last = None
+    while True:
+        time.sleep(5)
+        try:
+            now = open_session_key()
+            with LOCK:
+                chosen = bool(STATE.get('console')) and JOB['status'] != 'running'
+            if now and now != last:
+                KEEP_OPEN.write_text(json.dumps(now), 'utf-8')
+            elif now is None and chosen and last is not None:
+                KEEP_OPEN.unlink(missing_ok=True)
+            last = now if now or chosen else last
+        except Exception as e:
+            log('keep open: %r' % e)
+
+
+def reopen_kept_session():
+    """At start: the download KEEP_OPEN names opened again, on its console (no probe: the PS5 may be off now)."""
+    try:
+        kept = json.loads(KEEP_OPEN.read_text('utf-8'))
+        con, key = kept['console'], kept['session']
+        if not (isinstance(key, str) and re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', key)
+                and isinstance(con, dict) and re.fullmatch(r'[0-9A-F]{12}', str(con.get('hostId') or ''))
+                and isinstance(con.get('host'), str) and isinstance(con.get('firmware'), str)):
+            return
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    try:
+        with LOCK:
+            if STATE.get('console') or JOB['status'] == 'running':
+                return
+            STATE['console'] = {'host': con['host'], 'name': str(con.get('name') or 'PS5'), 'hostId': con['hostId'],
+                                'firmware': con['firmware']}
+            refresh_paired()
+            if restore_session(selected_session=key):
+                log('Reopened the download that was open before SaveForge restarted (%s).' % key)
+            else:
+                log('The download open before the restart (%s) could not be reopened.' % key)
+    except Exception as e:
+        log('reopen skipped: %r' % e)
+
+
 def main():
     url = 'http://%s:%d' % (BIND if BIND not in ('', '0.0.0.0') else '127.0.0.1', PORT)
     open_ui = (DESKTOP or '--open' in sys.argv) and not os.environ.get('SAVEGARAGE_NO_BROWSER')
@@ -11728,6 +11793,9 @@ def main():
     AWAKE.enable()                              # awake-161: from now on a job keeps the computer from sleeping
     ACCOUNT_INFO['live'] = True
     account_check()                             # the signed-in account's name and Priority (1.59.0), in the background
+    if TOKEN and not DESKTOP:                   # SaveForge (k8s): the download open before a restart comes back
+        reopen_kept_session()
+        threading.Thread(target=keep_open_watch, daemon=True).start()
     srv.serve_forever()
     if RESTART.is_set():                           # Restart now: free the port, then start again (installs the update)
         srv.server_close()
