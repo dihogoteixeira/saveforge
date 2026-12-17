@@ -10607,5 +10607,8 @@
 "Starts when {0} or fewer are waiting. Now: {1}.": "Começa quando houver {0} ou menos na fila. Agora: {1}.",
 "The PS5 gave up waiting for its transfer keys": "O PS5 desistiu de esperar as chaves de transferência",
 "GarlicSaves took too long to send the keys, so the PS5 stopped before any file. This is not about a save left on the PS5: there is nothing to delete.": "O GarlicSaves demorou demais para mandar as chaves, e o PS5 parou antes do primeiro arquivo. Não tem a ver com um save no PS5: não há nada para apagar.",
-"The PS5 tries again by itself while Data Transfer stays open. If it keeps stopping, cancel and send again when GarlicSaves’ queue is shorter. Your save is safe on this computer.": "O PS5 tenta de novo sozinho enquanto a Transferência de dados estiver aberta. Se continuar parando, cancele e envie de novo quando a fila do GarlicSaves estiver menor. Seu save está seguro neste computador."
+"The PS5 tries again by itself while Data Transfer stays open. If it keeps stopping, cancel and send again when GarlicSaves’ queue is shorter. Your save is safe on this computer.": "O PS5 tenta de novo sozinho enquanto a Transferência de dados estiver aberta. Se continuar parando, cancele e envie de novo quando a fila do GarlicSaves estiver menor. Seu save está seguro neste computador.",
+"Send the originals, keep my edits": "Enviar os originais, guardando as edições",
+"Send the saves as they were downloaded? SaveForge first keeps a copy of this download with your edits, so you can open it and send them later.": "Enviar os saves como foram baixados? Antes, o SaveForge guarda uma cópia deste download com as suas edições, para você abrir e enviar depois.",
+"Your edits are kept in a copy of this download. Putting the originals back to send…": "Suas edições foram guardadas numa cópia deste download. Colocando os originais para enviar…"
 }

@@ -29142,6 +29142,7 @@
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
         ${st.slots.some(slot => slot.modified && slot.cloudRisk) ? `<div class="callout cloud-risk">${esc(CLOUD_RISK)}</div>` : ''}
         <div class="row st3-go"><button class="btn primary" data-act="upload" ${sendReady(st) ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
+          ${st.slots.some(x => x.modified) && !st.localEdit ? `<button class="btn" data-act="stash-originals" ${running() ? 'disabled' : ''}>${ic('restore')}Send the originals, keep my edits</button>` : ''}
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
         ${running() || keyBlock(st) || !S.keyCheck?.done || st.backupReady !== true || !prepReady(st) ? '' : !S.sendSafe ? '<p class="note st3-why">Tick “I understand” in the box above first.</p>'
           : S.deleted || S.overwrite ? '' : '<p class="note st3-why">Tick “I deleted the GTA VI save on my PS5” above first.</p>'}
@@ -31968,6 +31969,16 @@
         const to = sendTarget(S.state);
         act('/api/upload', {...(to ? {to: to.id} : {}), ipv4: true, ...(S.globalIpv6 ? {globalIpv6: true} : {}), ...(S.overwrite ? {overwrite: true} : {})});
       })();
+      return;
+    }
+    if (a === 'stash-originals') {               // SaveForge: the edits kept in a copy of this download, then the originals put back to send
+      if (running() || !confirm(T('Send the saves as they were downloaded? SaveForge first keeps a copy of this download with your edits, so you can open it and send them later.'))) return;
+      b.disabled = true;
+      api('/api/stash-edits', {}).then(r => {
+        toast(T('Your edits are kept in a copy of this download. Putting the originals back to send…'), 'ok');
+        S.manualView = 'send';
+        act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
+      }, e => { b.disabled = false; problemNear(b, {code: e.code || 'internal', detail: e.detail || ''}); });
       return;
     }
     if (a === 'restore') {
