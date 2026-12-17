@@ -10602,5 +10602,7 @@
 "Body type staged. Check the 3D view; it is written when you save.": "Tipo de corpo preparado. Confira na visão 3D; ele é gravado quando você salvar.",
 "{0}’s body staged. See it in the Wardrobe’s 3D view; it is written when you save.": "Corpo de {0} preparado. Veja na visão 3D do Guarda-roupa; ele é gravado quando você salvar.",
 "Muscles": "Músculos",
-"Same base body, other skin and details:": "Mesma base de corpo, outra pele e detalhes:"
+"Same base body, other skin and details:": "Mesma base de corpo, outra pele e detalhes:",
+"GarlicSaves’ free queue is long right now. Its keys would come too late and the PS5 would give up before your files, so SaveForge waits for a short queue.": "A fila grátis do GarlicSaves está longa agora. As chaves chegariam tarde demais e o PS5 desistiria antes dos seus arquivos, então o SaveForge espera a fila ficar curta.",
+"Starts when {0} or fewer are waiting. Now: {1}.": "Começa quando houver {0} ou menos na fila. Agora: {1}."
 }

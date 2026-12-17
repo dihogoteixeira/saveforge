@@ -1439,10 +1439,11 @@ PS5_KEY_MINUTES = 8       # about how long a PS5 waits on its Data Transfer scre
 KEY_GATE_EVERY = 2        # seconds between two looks while the gate waits (nothing is sent to GarlicSaves meanwhile)
 KEY_GATE_PROBE = 30       # seconds between two probes of GarlicSaves while it waits (G.reachable: its public stats)
 KEY_STATS_FRESH = 120     # seconds GarlicSaves' stats count for here (the page's GS_FRESH)
-KEY_GATE_WAITS = ('limited', 'paused', 'closed', 'busy', 'down', 'unreachable')     # the reasons the gate waits out
+KEY_GATE_WAITS = ('limited', 'paused', 'closed', 'busy', 'down', 'unreachable', 'long')     # the reasons the gate waits out
 KEY_GATE_WORDS = {'limited': "this sign-in reached GarlicSaves' limit", 'paused': "SaveForge's pause after slow key "
                   'requests', 'closed': "GarlicSaves' free queue is closed", 'busy': 'GarlicSaves is very busy',
-                  'down': 'GarlicSaves has no workers online', 'unreachable': "GarlicSaves can't be reached"}
+                  'down': 'GarlicSaves has no workers online', 'unreachable': "GarlicSaves can't be reached",
+                  'long': "GarlicSaves' free queue is too long for the PS5 to wait (SaveForge starts below sendQueueMax)"}
 # a send-back whose key requests all came to nothing, with no file and no data connection, that then hears nothing from
 # the PS5 for this long: the PS5 has given up (it tries again about every half minute while it waits)
 KEYS_GAVE_UP = 180
@@ -1499,7 +1500,28 @@ def key_gate(probe=False):
     if probe and G.key and not _keys_elsewhere() and not G.reachable():
         return {'why': 'unreachable', 'seconds': None}
     st = key_service_state()
-    return None if st['ready'] else {'why': st['why'], 'seconds': st['seconds']}
+    if not st['ready']:
+        return {'why': st['why'], 'seconds': st['seconds']}
+    # SaveForge: a send-back needs four sets of keys while the PS5 waits, and with GarlicSaves' free queue long each
+    # one comes too late (a PS5 gave up at 0 of 6 files with 197 waiting: keys after 100-220 s). So the PS5 step waits
+    # for a short queue too (config.json "sendQueueMax", default SEND_QUEUE_MAX; 0 turns this off). Priority accounts
+    # skip the free queue, and keys from elsewhere don't need it.
+    cap = send_queue_max()
+    if cap and not _keys_elsewhere() and account_priority() is not True:
+        d = garlic_stats_known()
+        q = d.get('freeQueued') if d.get('ok') and (d.get('age') or 0) <= KEY_STATS_FRESH else None
+        if isinstance(q, int) and q > cap:
+            return {'why': 'long', 'seconds': None, 'queued': q, 'cap': cap}
+    return None
+
+
+SEND_QUEUE_MAX = 30
+
+
+def send_queue_max():
+    """The longest GarlicSaves free queue a send-back's PS5 step starts with (config.json "sendQueueMax"), 0: no limit."""
+    v = CFG.get('sendQueueMax', SEND_QUEUE_MAX)
+    return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 10000 else SEND_QUEUE_MAX
 
 
 def key_gate_wait():
@@ -1526,7 +1548,8 @@ def key_gate_wait():
     try:
         while g is not None:
             with LOCK:
-                JOB['keyGate'] = {'why': g['why'], 'seconds': g['seconds'], 'since': t0, 'limit': queue_wait_minutes()}
+                JOB['keyGate'] = {'why': g['why'], 'seconds': g['seconds'], 'since': t0, 'limit': queue_wait_minutes(),
+                                  **({'queued': g['queued'], 'cap': g['cap']} if g['why'] == 'long' else {})}
                 JOB['activeMono'] = time.monotonic()
             if g['why'] != last:
                 last = g['why']

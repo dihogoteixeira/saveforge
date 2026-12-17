@@ -160,7 +160,7 @@
   const sendReady = st => (S.deleted || S.overwrite) && prepReady(st) && S.sendSafe && !running() && !keyBlock(st);
   // 1.60.0 (sendkeys-160): a keys card the send-back waits out by itself before its PS5 step (the engine's KEY_GATE_WAITS,
   // while waiting in GarlicSaves' queue is on): Send it again after a failed send starts it, and it waits there
-  const KEY_GATE_WAITS = ['limited', 'paused', 'closed', 'busy', 'down'];
+  const KEY_GATE_WAITS = ['limited', 'paused', 'closed', 'busy', 'down', 'long'];
   const keyGateable = st => { const k = st?.keyService; return !!(k && !k.ready && KEY_GATE_WAITS.includes(k.why) && st.queueWait?.on !== false); };
   // a send-back that failed: the save is on this computer still, with the folder and Send it again right there
   // (not for a backup that failed its check, which says so itself)
@@ -30973,13 +30973,14 @@
     closed: 'GarlicSaves’ free queue is closed right now, so a key request would only wait in it.',
     busy: 'GarlicSaves is very busy right now, so a key request would only wait in its queue.',
     down: 'GarlicSaves has no workers online right now.',
-    unreachable: 'SaveForge can’t reach GarlicSaves right now.'};
+    unreachable: 'SaveForge can’t reach GarlicSaves right now.',
+    long: 'GarlicSaves’ free queue is long right now. Its keys would come too late and the PS5 would give up before your files, so SaveForge waits for a short queue.'};
   const keyGateBox = job => {
     const g = job.keyGate;
     if (job.stage !== 'key_gate' || !g) return '';
     return `<div class="callout queue-wait key-gate" data-key-gate><strong>Waiting for GarlicSaves before we start the PS5 step</strong>
       <div class="detail"><span class="m">Waited ${esc(ago(g.waited || 0))}</span></div>
-      <div>${esc(KEY_GATE_WHY[g.why] || KEY_GATE_WHY.busy)}</div>${g.seconds ? `<div>SaveForge asks GarlicSaves again in ${esc(ago(g.seconds))}.</div>` : ''}${gsLine()}
+      <div>${esc(KEY_GATE_WHY[g.why] || KEY_GATE_WHY.busy)}</div>${g.why === 'long' && Number.isFinite(g.queued) ? `<div class="detail"><span>${esc(T(`Starts when ${g.cap} or fewer are waiting. Now: ${g.queued}.`))}</span></div>` : ''}${g.seconds ? `<div>SaveForge asks GarlicSaves again in ${esc(ago(g.seconds))}.</div>` : ''}${gsLine()}
       <div><strong>Don’t start Data Transfer on your PS5 yet.</strong></div>
       <div>Your PS5 waits only about ${PS5_KEY_MINUTES} minutes for its transfer keys, so SaveForge starts the PS5 step once GarlicSaves can send them right away. It tells you when.</div>
       <div>Your saves are safe on this computer. Don’t delete anything more on your PS5 while you wait.</div>
