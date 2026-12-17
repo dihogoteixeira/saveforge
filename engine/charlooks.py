@@ -2699,6 +2699,7 @@ def _short(p):
     return {'id': p['id'], 'name': p['name'], 'model': p['model'], 'src': 'gen', 'gen': True, 'kind': p['kind'],
             'faceOnly': bool(p.get('faceOnly')), 'tested': proven(p), **({'skinUnsure': True} if skin_unsure(p) else {}),
             **({'ownSkin': True} if own_skin_strips(p) else {}),       # 1.63.0 (lucskintoggle): the box is offered
+            **({'build': b} if (b := next((k for k, _ in p.get('body') or [] if SHAPE_LAYER.get(k) in ('0fb7213c', '2f4a4518')), None)) else {}),   # SaveForge: its base body type (Body types picker)
             'kits': {g: len(p[g]) for g in GROUPS}, 'parts': [g for g in GROUPS if p.get(g)],
             'outfit': {'kits': ' '.join(k if s == BASE else '%s.%s' % (k, s) for k, s in kits), 'label': 'cbe62f7c',
                        'flag': 0, 'allowUnwritten': True} if kits else None,

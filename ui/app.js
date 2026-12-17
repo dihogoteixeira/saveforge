@@ -1384,11 +1384,39 @@
     return got.length ? ['GarlicSaves right now:', ...got] : [];
   }
   const gsSpans = parts => `<span>${esc(parts[0])}</span> ${parts.slice(1).map(t => `<span>${esc(t)}</span>`).join(' · ')}`;
+  // SaveForge: GarlicSaves' live state as a board of three tiles (the free queue open or closed, how many wait in it,
+  // workers online), coloured by how good each is, with when it reopens and how fresh the numbers are. The words of
+  // gsParts are kept for screen readers (the tiles' aria-label), so the same facts are read out as before.
+  const gsTone = (n, ok, warn) => !Number.isFinite(n) ? 'off' : n <= ok ? 'ok' : n <= warn ? 'warn' : 'bad';
+  function gsBoard(d, prio = gsPrio()) {
+    if (!d || d.ok === false) return '';
+    const shut = d.closed || d.cooldown, mine = prio && shut, down = d.workers === 0;
+    const state = down ? ['bad', 'Offline', 'No workers online'] : mine ? ['ok', 'Priority on', 'Your account skips the free queue']
+      : d.closed ? ['bad', 'Closed', 'Not taking new free jobs'] : d.cooldown ? ['warn', 'Paused', 'Taking a short break']
+      : d.closed === false ? ['ok', 'Open to all', 'Taking new jobs'] : ['off', 'Unknown', ''];
+    const left = shut && !mine && Number.isFinite(d.reopenIn) && d.reopenIn > 0 ? d.reopenIn - gsAge(d) : 0;
+    const reopen = left > 0 ? (left < 60 ? 'Reopens in under a minute' : `Reopens in about ${Math.ceil(left / 60)} min`) : '';
+    const queued = Number.isFinite(d.freeQueued) && !mine ? d.freeQueued : null;
+    const age = Math.round(gsAge(d));
+    const icon = {ok: '<path d="M4.8 8.3l2.1 2.1 4.3-4.6"/>', warn: '<path d="M6.3 5.3v5.4M9.7 5.3v5.4"/>', bad: '<path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>', off: ''}[state[0]];
+    const tile = (tone, label, value, sub) => `<div class="gsb-tile gsb-${tone}"><span class="gsb-label">${esc(label)}</span>
+      <span class="gsb-value" data-no-i18n>${esc(String(value))}</span>${sub ? `<span class="gsb-sub">${esc(sub)}</span>` : ''}</div>`;
+    return `<section class="gs-board" role="group" aria-label="${esc(T('GarlicSaves right now:') + ' ' + gsParts(d, prio).slice(1).join(', '))}">
+      <div class="gsb-head"><span class="gsb-dot gsb-${state[0]}" aria-hidden="true"></span><strong>GarlicSaves right now</strong>
+        <span class="gsb-age">${esc(age < 5 ? 'Updated just now' : `Updated ${ago(age)} ago`)}</span></div>
+      <div class="gsb-tiles">
+        <div class="gsb-tile gsb-state gsb-${state[0]}"><span class="gsb-label">Free queue</span>
+          <span class="gsb-value gsb-word"><span class="sf-pi" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6"/>${icon}</svg></span>${esc(state[1])}</span>
+          <span class="gsb-sub">${esc(reopen || state[2])}</span></div>
+        ${queued != null ? tile(gsTone(queued, 20, 100), 'Waiting in line', queued, queued === 0 ? 'No one ahead' : queued === 1 ? '1 job ahead' : 'Jobs ahead of a new one') : ''}
+        ${Number.isFinite(d.workers) ? tile(d.workers === 0 ? 'bad' : d.workers < 3 ? 'warn' : 'ok', 'Workers online', d.workers, 'Consoles doing jobs') : ''}
+      </div></section>`;
+  }
   // in a waiting line: ask for it, and show it once it is there
   function gsLine(cls = 'detail gs-live') {
     gsWant(false);
-    const parts = gsParts(gsNow());
-    return parts.length ? `<div class="${cls}">${gsSpans(parts)}</div>` : '';
+    const d = gsNow();
+    return gsBoard(d) || (() => { const parts = gsParts(d); return parts.length ? `<div class="${cls}">${gsSpans(parts)}</div>` : ''; })();
   }
   // a "down" card, when GarlicSaves' workers are online: up, with its free queue closed, or up and this request failed.
   // Down stays down when no worker is online, or when there are no stats.
@@ -11108,31 +11136,59 @@
   // ---- SaveForge: BODYBUILDER (experimental, not tested on a PS5). The sliders part sets every muscle control to its
   // maximum and shapes the weight controls for a lean, broad body; the build part (Jason only) swaps his base body type
   // for the one the game's muscular men use (engine charlooks.BUILD_PICKS). Controls it doesn't name stay as they are.
-  const SF_BB_ACTS = ['cl-bb-sliders', 'cl-bb-build', 'cl-bb-own'];
-  const SF_BUILD = {'cl-bb-build': {'0fb7213c': 'dbae3055', '2f4a4518': ''}, 'cl-bb-own': {'0fb7213c': '', '2f4a4518': '36fad0fe'}};
-  const SF_BB_WEIGHT = {'Weight: belly': -0.6, 'Weight: obliques': -0.4, 'Weight: hip': -0.2, 'Weight: shoulder': 0.5, 'Weight: chest': 0.4,
-    'Weight: upper arm': 0.5, 'Weight: forearm': 0.3, 'Weight: back': 0.4, 'Weight: neck': 0.3, 'Weight: thigh': 0.3, 'Weight: calf': 0.2};
+  // SaveForge: Body types. Ready-made physiques the app sets the sliders for (seen at once in the body's 3D view, since
+  // it reads the sliders), each also putting the character's own base body type back; and, for Jason, another man's
+  // body from the game (an NPC look with only its body part, keeping Jason's own skin), seen in the Wardrobe's 3D.
+  // "Weight" controls add fat where they go up, so every physique here keeps them at or below zero.
+  const SF_BB_ACTS = ['cl-bb-preset', 'cl-bb-own'];
+  const SF_BUILD = {'cl-bb-own': {'0fb7213c': '', '2f4a4518': '36fad0fe'}};
+  const SF_BODIES = [
+    ['own', 'Jason’s own', 'His body as the game made it: every slider neutral.', 0, 0],
+    ['slim', 'Slim', 'Thin and light, little muscle.', 0, -0.8],
+    ['athletic', 'Athletic', 'Fit, with some muscle and a flat belly.', 0.45, -0.35],
+    ['defined', 'Defined', 'Visible muscle and low body fat.', 0.75, -0.65],
+    ['strong', 'Strong', 'Big muscles, a bit of size kept.', 0.9, -0.2],
+    ['bodybuilder', 'Bodybuilder', 'Every muscle at its maximum, lean all over.', 1, -0.8]];
   const clNeedExp = () => { if (wdExp()) return false; toast(T('Turn on Experimental options at the top of this section first. Body changes are written only with them on.')); return true; };   // SaveForge: say why, never ignore the click
-  function sfBodybuilder(R, who, act, now) {
-    const out = {...now};
-    if (act !== 'cl-bb-sliders') return out;                // the build alone: the sliders stay as they are
+  function sfBodybuilder(R, who, act, now, key) {
+    const out = {...now}, b = SF_BODIES.find(x => x[0] === (act === 'cl-bb-own' ? 'own' : key));
+    if (!b) return out;
     for (const x of R.sliders || []) {
-      const want = /^Muscle: /.test(x.name) ? 1 : SF_BB_WEIGHT[x.name];
-      if (typeof want !== 'number' || !Array.isArray(x.opts) || !x.opts.length) continue;
-      const best = x.opts.reduce((b, o) => Math.abs(o[0] - want) < Math.abs(b[0] - want) ? o : b);
+      const want = /^Muscle: /.test(x.name) ? b[3] : /^Weight: /.test(x.name) ? b[4] : /^Belly: /.test(x.name) ? Math.min(0, b[4]) : 0;
+      if (!Array.isArray(x.opts) || !x.opts.length) continue;
+      if (!/^(Muscle|Weight|Belly): /.test(x.name)) { delete out[x.id]; continue; }
+      const best = x.opts.reduce((m, o) => Math.abs(o[0] - want) < Math.abs(m[0] - want) ? o : m);
       out[x.id] = best[1];
     }
     return out;
   }
-  function sfBodybuilderBlock(who, c, on) {
-    const dis = on ? '' : 'disabled', isBB = c?.build === 'bodybuilder';
-    const build = who === 'jason' ? `<button type="button" class="btn small" data-act="cl-bb-build" data-who="${who}" ${dis}>${ic('user')}<span>${esc('Bodybuilder build')}</span></button>`
-      + `<button type="button" class="btn small quiet" data-act="cl-bb-own" data-who="${who}" ${dis}>${ic('refresh')}<span>${esc('His own build back')}</span></button>` : '';
-    return `<div class="cl-bb"><div class="cl-sl-head"><h4>${esc('Bodybuilder')}</h4><span class="risk caution">${sign('caution')}${esc('Experimental')}</span></div>
-      <p class="note"><span>${esc(who === 'jason'
-        ? 'SaveForge only, not tested on a PS5. Bodybuilder sliders put every muscle control at its maximum, with a lean belly and broader shoulders, chest and arms. Bodybuilder build gives Jason the base body type of the game’s muscular men (Manny Muscles, Big Mike); His own build back undoes it. Keep a backup of your save.'
-        : 'SaveForge only, not tested on a PS5. Bodybuilder sliders put every muscle control at its maximum, with a lean belly and broader shoulders, chest and arms. Keep a backup of your save.')}</span>${isBB ? ' <span>' + esc('This save has the bodybuilder build now.') + '</span>' : ''}</p>
-      <div class="row"><button type="button" class="btn small primary" data-act="cl-bb-sliders" data-who="${who}" ${dis}>${ic('sliders')}<span>${esc('Bodybuilder sliders')}</span></button>${build}</div></div>`;
+  // the NPCs whose body Jason can take: one per base body type, the best known first, muscular builds on top
+  const SF_NPC_FIRST = ['manny_muscles', 'lance_the_dancer', 'jermaine_dukes', 'dardan', 'raul', 'niko', 'diego_lamora', 'cullen', 'cameron', 'big_mike'];
+  function sfNpcBodies(R, who) {
+    const list = (R.presets?.[who] || []).filter(p => p.kind === 'cast' && p.build && (p.parts || []).includes('body'));
+    const rank = p => { const i = SF_NPC_FIRST.indexOf(p.id); return i < 0 ? 99 : i; };
+    const seen = new Map();
+    for (const p of [...list].sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name))) {
+      const g = seen.get(p.build);
+      if (!g) seen.set(p.build, {lead: p, more: []}); else if (g.more.length < 3) g.more.push(p.name);
+    }
+    return [...seen.values()].sort((x, y) => rank(x.lead) - rank(y.lead)).slice(0, 12);
+  }
+  function sfBodybuilderBlock(who, c, on, R, pick) {
+    const dis = on ? '' : 'disabled';
+    const bar = (v, cls) => `<span class="sfb-bar ${cls}" aria-hidden="true"><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i></span>`;
+    const cards = SF_BODIES.filter(b => who === 'jason' || b[0] !== 'own').map(([k, name, desc, mu, wt]) => `<button type="button" class="sfb-card" data-act="${k === 'own' ? 'cl-bb-own' : 'cl-bb-preset'}" data-preset="${k}" data-who="${who}" ${dis}>
+        <span class="sfb-name">${esc(k === 'own' && who !== 'jason' ? 'Own' : name)}</span><span class="sfb-desc">${esc(desc)}</span>
+        <span class="sfb-meter"><span>${esc('Muscles')}</span>${bar(mu, 'mu')}</span><span class="sfb-meter"><span>${esc('Body fat')}</span>${bar((wt + 1) / 2, 'fat')}</span></button>`).join('');
+    const npcs = who === 'jason' && R ? sfNpcBodies(R, who) : [];
+    const cur = pick?.preset && (pick.parts || []).length === 1 && pick.parts[0] === 'body' ? pick.preset : '';
+    const npcHtml = npcs.length ? `<h5 class="sfb-sub">${esc('Another man’s body')}</h5>
+      <p class="note">${esc('Jason gets that character’s body shape and keeps his own face, hair and skin. See it in 3D in the Wardrobe before you save.')}</p>
+      <div class="sfb-npcs">${npcs.map(g => `<button type="button" class="sfb-npc${cur === g.lead.id ? ' is-on' : ''}" data-act="cl-bb-npc" data-id="${esc(g.lead.id)}" data-who="${who}" aria-pressed="${cur === g.lead.id}" ${dis}>
+        <span class="sfb-av" aria-hidden="true">${esc((g.lead.name || '?').charAt(0))}</span><span class="sfb-npc-t"><strong data-no-i18n>${esc(g.lead.name)}</strong>${g.more.length ? `<small><span>${esc('Same build:')}</span> <span data-no-i18n>${esc(g.more.join(', '))}</span></small>` : ''}</span></button>`).join('')}</div>` : '';
+    return `<div class="cl-bb sfb"><div class="cl-sl-head"><h4>${esc('Body types')}</h4><span class="risk caution">${sign('caution')}${esc('Experimental')}</span></div>
+      <p class="note">${esc('Pick a body and SaveForge sets the sliders for it. The 3D view shows it right away, and nothing is written until you save. Not tested on a PS5: keep a backup.')}</p>
+      <div class="sfb-cards">${cards}</div><div class="row">${b3dButton(who)}</div>${npcHtml}</div>`;
   }
   function clSliders(s, who, R, c, pick, on, full) {
     const SL = (Array.isArray(R.sliders) ? R.sliders : []).filter(x => clHex(x?.id) && typeof x.name === 'string' && Array.isArray(x.opts) && x.opts.length);
@@ -11176,7 +11232,7 @@
       <p class="note">${esc(who === 'jason' ? 'The game’s own body controls for Jason: weight from −1.0 to +1.0 and muscle from 0 to 1.0 for each part of the body. They add to the body he has, his own or a look’s. A slider you don’t touch leaves that part as it is.'
         : 'The game’s own body controls for Lucia: chest, butt, hips, and weight from −1.0 to +1.0 and muscle from 0 to 1.0 for each part of the body. They add to the body she has, her own or a look’s. A slider you don’t touch leaves that part as it is.')}</p>
       <div class="row cl-back">${open ? '' : `<button type="button" class="btn small" data-act="cl-sl-open" data-who="${who}" ${on ? '' : 'disabled'}>${ic('sliders')}<span>${esc('Show the sliders')}</span></button>`}${state}${reset}${wipe}</div>
-      ${sfBodybuilderBlock(who, c, on)}
+      ${sfBodybuilderBlock(who, c, on, R, pick)}
       ${open && !full ? `<div class="row cl-sl-share"><label for="cl-sl-code-${who}">${esc('Body code')}</label><input type="text" class="cl-sl-code" id="cl-sl-code-${who}" data-no-i18n spellcheck="false" autocomplete="off" placeholder="SGBODY1-…" maxlength="${CL_CODE_MAX}" ${on ? '' : 'disabled'}>
         <button type="button" class="btn small" data-act="cl-sl-paste" data-who="${who}" ${on ? '' : 'disabled'}>${esc('Use this code')}</button><button type="button" class="btn small quiet" data-act="cl-sl-copy" data-who="${who}">${ic('copy')}<span>${esc('Copy my body code')}</span></button></div>` : ''}
       ${open ? `<p class="note cl-sl-scale">${esc(CL_SL_SCALE)}</p><div class="cl-sl-list">${rows}</div><p class="note">${esc('Extreme values look extreme in the game, and clothes stretch with the body. To go back, take the sliders out of the save or put the own look back.')}</p>` : ''}</section>`;
@@ -11331,6 +11387,16 @@
       if (Object.keys(sh).length && !pk.restore) d.charLooks[who] = {...(rest || {}), shape: sh, ...(Number.isInteger(size) ? {size} : {})}; else if (rest) d.charLooks[who] = rest; else delete d.charLooks[who];
       if (!clCount(d.charLooks)) delete d.charLooks;
     }
+    else if (a === 'cl-bb-npc') {                            // SaveForge: Body types, another man's body: that NPC look, its body part only, own skin kept
+      if (clNeedExp()) return;
+      const p = (R.presets?.[who] || []).find(x => x.id === b.dataset.id), parts = p ? clPartsFor(p, ['body']) : null;
+      if (!p || !parts) return;
+      if (c.now === 'own' && c.own && !Object.keys(c.shape || {}).length) clKeep(s.file, who, c.own);
+      d.charLooks = clEdit(d.charLooks);
+      d.charLooks[who] = {preset: p.id, parts, ...(clOwnSkinAvail(p) ? {ownSkin: true} : {})};
+      (S.wd.clParts ||= {})[who] = parts;
+      toast(T(`${p.name}’s body staged. See it in the Wardrobe’s 3D view; it is written when you save.`), 'ok');
+    }
     else if (a === 'cl-sl-reset') {                          // resetsliders-164: every body-slider control back to the character's default
       if (clNeedExp()) return;                                  // a write: Experimental options on
       if (c.now === 'own' && c.own && !Object.keys(c.shape || {}).length) clKeep(s.file, who, c.own);   // the own look, kept before the first write
@@ -11349,7 +11415,7 @@
     else if (a === 'cl-sl-paste' || SF_BB_ACTS.includes(a)) {   // a shared code: the sliders become exactly the code's (SaveForge: or the Bodybuilder's)
       if (clNeedExp()) return;
       const bb = a !== 'cl-sl-paste';
-      const got = bb ? sfBodybuilder(R, who, a, {...eff, ...(shapeNow || {})}) : clShapeRead(R, $(`#cl-sl-code-${CSS.escape(who)}`)?.value), pk = clEdit(d.charLooks)[who] || {};
+      const got = bb ? sfBodybuilder(R, who, a, {...eff, ...(shapeNow || {})}, b.dataset.preset) : clShapeRead(R, $(`#cl-sl-code-${CSS.escape(who)}`)?.value), pk = a === 'cl-bb-own' ? {} : clEdit(d.charLooks)[who] || {};   // SaveForge: his own body drops a staged NPC body too
       if (!got) { toast(T('That isn’t a body code. A code starts with SGBODY1.'), 'error'); return; }
       if (pk.restore) { toast(T('Sliders can’t go with putting the own look back. Undo that first.')); return; }
       // shapesync-164 (GitHub #506): make the save hold exactly the code. With no look staged, only the controls that
@@ -11359,7 +11425,7 @@
       // did not set.
       const sh = {}, pinAll = !!pk.preset;
       for (const x of R.sliders || []) { const k = got[x.id] || '', has = eff?.[x.id] || ''; if (pinAll || k !== has) sh[x.id] = k; }
-      if (bb && SF_BUILD[a] && who === 'jason') Object.assign(sh, SF_BUILD[a]);   // SaveForge: the build swap (both build layers)
+      if (bb && who === 'jason' && (c.build === 'bodybuilder' || a === 'cl-bb-own')) Object.assign(sh, SF_BUILD['cl-bb-own']);   // SaveForge: his own base body back (undoes the old bodybuilder build, Big Mike's heavy base)
       if (c.now === 'own' && c.own && !Object.keys(c.shape || {}).length && Object.keys(sh).length) clKeep(s.file, who, c.own);
       const rest0 = pk.preset ? {preset: pk.preset, parts: pk.parts, ...(pk.ownSkin ? {ownSkin: true} : {}), ...(pk.addPieces ? {addPieces: true} : {})} : null;
       const rest = pk.custom ? {...(rest0 || {}), custom: pk.custom, ...(pk.hashes ? {hashes: pk.hashes} : {})} : rest0;   // 1.62.0 (anyhash-162): custom hashes stay
@@ -11369,7 +11435,7 @@
       if (!clCount(d.charLooks)) delete d.charLooks;
       (S.wd.clSl ||= {})[who] = true;
       S.wd.bsTyped = '';                                     // a code carried in from Find a feature (findPaste): used
-      toast(bb ? T('Bodybuilder staged. It is written when you save.') : T(`Body code used: ${nf.format(Object.keys(got).length)} sliders. They are written when you save.`), 'ok');
+      toast(bb ? T('Body type staged. Check the 3D view; it is written when you save.') : T(`Body code used: ${nf.format(Object.keys(got).length)} sliders. They are written when you save.`), 'ok');
     }
     else if (!wdExp() && a !== 'cl-outfit') return;
     else if (a === 'cl-use') {
@@ -29981,7 +30047,8 @@
   // an occasional, dismissible line on the Edit home: shown to a returning player at most once per version, never on a
   // first run, never while a job runs, and not in a version whose send-back question has already come up. Opening
   // Support, or Dismiss, settles it for this version. It blocks nothing and interrupts no edit or transfer.
-  const supportNudgeShow = () => { const v = S.state?.version, p = prefs(); return !!(v && p && !firstRun() && !running() && p.nudged !== v && p.asked !== v); };
+  const supportNudgeShow = () => false;   // SaveForge: no donation asks (the original's below, unused)
+  const supportNudgeShowOrig = () => { const v = S.state?.version, p = prefs(); return !!(v && p && !firstRun() && !running() && p.nudged !== v && p.asked !== v); };
   const supportNudge = () => supportNudgeShow() ? `<div class="support-nudge" role="note">${heartMark}
       <p class="support-nudge-text"><strong>Support SaveForge</strong> <span>Save Garage, which SaveForge is based on, is made by HGM, with the contributors who open pull requests. If it helped you, a tip keeps it going.</span></p>
       <button class="btn small quiet" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support</button>
@@ -30722,7 +30789,9 @@
           // the PS5 closed before any file (NO_FILES): what it means and what to do come first, before the steps; it stays
           // when the PS5 connects again (sendRefusal), until a file moves
           const refusal = sendRefusal(job), noFiles = !!refusal;
-          html = `<div class="job sf-job">${pipeHead(job, stage)}
+          const gsJob = ['download', 'upload', 'pair', 'send-prep', 'redecrypt', 'enc-open', 'enc-export'].includes(job.kind)
+            && !lineBox(job) && !keyGateBox(job) && !queueBox(job);
+          html = `<div class="job sf-job">${pipeHead(job, stage)}${gsJob ? gsLine() : ''}
             ${noFiles ? uploadNoFilesHelp(refusal.hint, refusal) : ''}
             ${JOB_TIME[job.kind] && !noFiles && !jobWaitsInLine(job) ? st3Time(JOB_TIME[job.kind]) : ''}
             ${p ? `<div class="detail">${p.total ? `File ${p.files} of ${p.total}` : `${p.files} files so far`}</div>` : ''}
