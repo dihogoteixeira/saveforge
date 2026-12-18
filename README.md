@@ -24,6 +24,7 @@ own Data Transfer and back again, with no jailbreak. GarlicSaves decrypts and re
 - 14+ languages
 
 The original project's full documentation is in [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md).
+For developers: how the code is organised, where SaveForge's own parts live and how to merge the original's updates is in [docs/SAVEFORGE.md](docs/SAVEFORGE.md).
 
 ## What SaveForge adds or changes
 

@@ -1,4 +1,4 @@
-"""SaveForge: Send the originals, keep my edits (app.stash_edits)."""
+"""SaveForge: Send the originals, keep my edits (engine/saveforge.py stash_edits, used through app)."""
 import os
 import sys
 import tempfile

@@ -1,4 +1,4 @@
-"""SaveForge: the key-request brake (key_use, KEY_BUDGET_HOUR, SEND_LATE_TRIES)."""
+"""SaveForge: the key-request brake (engine/saveforge.py: key_use, KEY_BUDGET_HOUR, SEND_LATE_TRIES; app.job_upload)."""
 import os
 import sys
 import tempfile
@@ -8,13 +8,14 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'engine'))
 import app  # noqa: E402
+import saveforge  # noqa: E402
 
 
 class KeyUse(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.p = [mock.patch.object(app, 'KEY_USE_FILE', Path(self.tmp.name) / 'key-use.json'),
-                  mock.patch.dict(app.KEY_USE, {'times': [], 'blockedUntil': 0.0, 'loaded': True})]
+        self.p = [mock.patch.object(saveforge, 'KEY_USE_FILE', Path(self.tmp.name) / 'key-use.json'),
+                  mock.patch.dict(saveforge.KEY_USE, {'times': [], 'blockedUntil': 0.0, 'loaded': True})]
         for x in self.p:
             x.start()
 

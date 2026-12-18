@@ -22,6 +22,8 @@ import assetcache
 import pagecheck
 import assetgrant
 import keepawake
+import saveforge                                 # SaveForge-only engine features (docs/SAVEFORGE.md)
+from saveforge import key_use_note, key_use, stash_edits, SEND_LATE_TRIES, KEY_BUDGET_HOUR
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -1292,61 +1294,6 @@ def log_lines(msg, limit=300):
         log(msg)
 
 
-# SaveForge: GarlicSaves doesn't say how many key requests an account has left (its account answer has no such number
-# and its answers no rate-limit headers), so SaveForge counts its own: each "Key service:" line's "(N requests)", kept
-# a day in key-use.json, and the block GarlicSaves announced with its Retry-After (up to a day: the client itself only
-# waits an hour, garlic.LimitStore). The page's GarlicSaves board shows both, so a block is never a surprise.
-KEY_USE_FILE = DATA / 'key-use.json'
-KEY_USE = {'times': [], 'blockedUntil': 0.0, 'loaded': False}
-KEY_USE_LOCK = threading.Lock()
-
-
-def _key_use_load():
-    if KEY_USE['loaded']:
-        return
-    KEY_USE['loaded'] = True
-    try:
-        d = json.loads(KEY_USE_FILE.read_text('utf-8'))
-        KEY_USE['times'] = [float(t) for t in d.get('times', []) if isinstance(t, (int, float))][-5000:]
-        KEY_USE['blockedUntil'] = float(d.get('blockedUntil') or 0)
-    except (OSError, ValueError, TypeError, AttributeError):
-        pass
-
-
-def key_use_note(msg):
-    """Count a key line's requests, and a block GarlicSaves announced."""
-    now = time.time()
-    n = re.search(r'\((\d+) requests?\b', msg)
-    block = re.search(r'rate limited by GarlicSaves \(retry after (\d+) s\)', msg)
-    if not n and not block:
-        return
-    with KEY_USE_LOCK:
-        _key_use_load()
-        if n:
-            KEY_USE['times'] = [t for t in KEY_USE['times'] if now - t < 86400] + [now] * min(int(n.group(1)), 20)
-        if block:
-            KEY_USE['blockedUntil'] = max(KEY_USE['blockedUntil'], now + min(int(block.group(1)), 86400))
-        try:
-            KEY_USE_FILE.write_text(json.dumps({'times': KEY_USE['times'], 'blockedUntil': KEY_USE['blockedUntil']}), 'utf-8')
-        except OSError:
-            pass
-
-
-def key_use():
-    """{'hour', 'day': key requests this SaveForge sent, 'blockedFor': seconds GarlicSaves said this sign-in is blocked
-    for (0: none known)}."""
-    now = time.time()
-    with KEY_USE_LOCK:
-        _key_use_load()
-        t = KEY_USE['times']
-        left = KEY_USE['blockedUntil'] - now
-    try:
-        left = max(left, float(G.limit_left()) if G.limited() else 0)
-    except Exception:
-        pass
-    return {'hour': sum(1 for x in t if now - x < 3600), 'day': sum(1 for x in t if now - x < 86400), 'blockedFor': int(max(0, left))}
-
-
 def key_line(msg):
     """The transfer-key relay's line for the job log. A key that came too late or not at all during a send-back also
     marks the job (keyBusy), for the Send back step's note (issue #48): the PS5 gives up after about 30 seconds and can
@@ -1573,8 +1520,6 @@ def key_gate(probe=False):
 
 
 SEND_QUEUE_MAX = 30
-SEND_LATE_TRIES = 2         # SaveForge: a send stops after this many PS5 tries lost to late keys
-KEY_BUDGET_HOUR = 20        # SaveForge: no new send-back with this many key requests in the last hour (key_use)
 
 
 def send_queue_max():
@@ -7831,37 +7776,6 @@ def job_recover(name, selection_id, data):
     stage('ready_to_upload')
 
 
-STASH_SKIP = ('upload', 'uploaded', 'send-ready', 'snapshot-sent')
-
-
-def stash_edits():
-    """SaveForge ("Send the originals, keep my edits"): copy the open download, its edits included, to a new download
-    folder of this PS5 (sessions/<now>, never sent back), so that putting its originals back (POST /api/restore) and
-    sending them loses nothing: the copy is opened later from the downloads list, or the Send back step's kept card,
-    and sent with its edits. Returns {'id': the copy, as POST /api/open-history takes it}."""
-    with LOCK:
-        if JOB['status'] == 'running' or STATE.get('localEdit'):
-            raise Fail('busy')
-        sess = STATE.get('session')
-        if not sess or not STATE.get('console') or not any(x.get('modified') for x in STATE.get('slots') or []):
-            raise Fail('bad_slot')
-        src = Path(sess)
-        if src.parent.name != 'sessions':          # a recovered copy: its download folder
-            src = source_snapshot(src)
-        root = console_dir() / 'sessions'
-        t = time.time()
-        while True:
-            name = time.strftime('%Y%m%d-%H%M%S', time.localtime(t))
-            if not (root / name).exists():
-                break
-            t += 1
-    shutil.copytree(src, root / name, ignore=lambda d, names: [n for n in names if Path(d) == src and n in STASH_SKIP])
-    (root / name / 'stashed-from.txt').write_text(src.name, 'ascii')
-    scans_changed()                             # the downloads list reads the folder again
-    log('Your edits are kept in a copy of this download (%s). Open it from the downloads list to send them later.' % name)
-    return {'id': name}
-
-
 def job_restore(slot_file=None):
     """Put the original saves back into the transfer library (then send as usual to restore). slot_file: only that
     save's original, and only its edits forgotten; the other saves keep theirs (job.slotFile names it)."""
@@ -11830,69 +11744,7 @@ def say_log(msg):
         pass
 
 
-# SaveForge (k8s): a server started again (a deploy restarts the pod) comes back with the download that was open, on
-# the PS5 it was for, so the player finds their save where they left it. Only where the app runs with its token
-# (SAVEGARAGE_TOKEN, a server reached over the network); the desktop app keeps the original's own restore rules.
-KEEP_OPEN = DATA / 'open-session.json'
-
-
-def open_session_key():
-    """The open download as POST /api/open-history takes it ("YYYYMMDD-HHMMSS" or a recovery's "<download>/<id>"),
-    with the console it is for; None when nothing is open."""
-    with LOCK:
-        sess, con = STATE.get('session'), STATE.get('console')
-        if not sess or not con or STATE.get('localEdit'):
-            return None
-    path = Path(sess)
-    key = path.name if path.parent.name == 'sessions' else recovery_key(path)
-    if not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', key):
-        return None
-    return {'session': key, 'console': {k: con.get(k) for k in ('host', 'name', 'hostId', 'firmware')}}
-
-
-def keep_open_watch():
-    """Every few seconds: what is open now, written to KEEP_OPEN when it changes; removed once a PS5 is chosen and no
-    download is open (closed by the player)."""
-    last = None
-    while True:
-        time.sleep(5)
-        try:
-            now = open_session_key()
-            with LOCK:
-                chosen = bool(STATE.get('console')) and JOB['status'] != 'running'
-            if now and now != last:
-                KEEP_OPEN.write_text(json.dumps(now), 'utf-8')
-            elif now is None and chosen and last is not None:
-                KEEP_OPEN.unlink(missing_ok=True)
-            last = now if now or chosen else last
-        except Exception as e:
-            log('keep open: %r' % e)
-
-
-def reopen_kept_session():
-    """At start: the download KEEP_OPEN names opened again, on its console (no probe: the PS5 may be off now)."""
-    try:
-        kept = json.loads(KEEP_OPEN.read_text('utf-8'))
-        con, key = kept['console'], kept['session']
-        if not (isinstance(key, str) and re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', key)
-                and isinstance(con, dict) and re.fullmatch(r'[0-9A-F]{12}', str(con.get('hostId') or ''))
-                and isinstance(con.get('host'), str) and isinstance(con.get('firmware'), str)):
-            return
-    except (OSError, ValueError, KeyError, TypeError):
-        return
-    try:
-        with LOCK:
-            if STATE.get('console') or JOB['status'] == 'running':
-                return
-            STATE['console'] = {'host': con['host'], 'name': str(con.get('name') or 'PS5'), 'hostId': con['hostId'],
-                                'firmware': con['firmware']}
-            refresh_paired()
-            if restore_session(selected_session=key):
-                log('Reopened the download that was open before SaveForge restarted (%s).' % key)
-            else:
-                log('The download open before the restart (%s) could not be reopened.' % key)
-    except Exception as e:
-        log('reopen skipped: %r' % e)
+saveforge.attach(sys.modules[__name__])          # SaveForge: engine/saveforge.py reads this module's state
 
 
 def main():
@@ -11937,8 +11789,7 @@ def main():
     ACCOUNT_INFO['live'] = True
     account_check()                             # the signed-in account's name and Priority (1.59.0), in the background
     if TOKEN and not DESKTOP:                   # SaveForge (k8s): the download open before a restart comes back
-        reopen_kept_session()
-        threading.Thread(target=keep_open_watch, daemon=True).start()
+        saveforge.start_server_features()
     srv.serve_forever()
     if RESTART.is_set():                           # Restart now: free the port, then start again (installs the update)
         srv.server_close()
