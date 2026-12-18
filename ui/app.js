@@ -280,6 +280,7 @@
     // connection with the PS5, so a key job GarlicSaves finishes later can't be used for another (nor loaded by hand)
     send_keys_late: `GarlicSaves couldn’t send the transfer keys while your PS5 waited for them: it is very busy, or your sign-in reached its limit. A PS5 waits only about ${PS5_KEY_MINUTES} minutes on its Data Transfer screen, and keys that come later can’t be used, because every connection with the PS5 needs keys of its own. Your save is safe on this computer.`,
     // 1.60.0: the send-back waited before its PS5 step as long as the queue-wait setting lets it (key_gate_wait)
+    key_budget: 'SaveForge already asked GarlicSaves for many transfer keys in the last hour. GarlicSaves blocks a sign-in that asks too often, for up to a day, so SaveForge didn’t start this send. Your save is safe on this computer.',
     key_gate_cap: 'SaveForge waited for GarlicSaves for as long as your setting allows, and GarlicSaves still couldn’t send transfer keys right away, so the PS5 step didn’t start. Your save is safe on this computer.',
     // GarlicSaves turned down the key of this computer's sign-in (HTTP 401, or 403 from its API): the job box offers Sign in again
     key_disabled: 'GarlicSaves refused your sign-in for key requests. It may have been turned off, or it may have expired. Sign in again, then try once more.',
@@ -931,6 +932,8 @@
     send_keys_late: {tone: 'warn', title: 'GarlicSaves couldn’t send the keys in time', why: null,
       steps: ['Don’t delete anything more on your PS5.', ['Send it again when you’re ready.', 'SaveForge now waits until GarlicSaves can send the keys right away, and only then tells you to start Data Transfer on the PS5.'],
         'If GarlicSaves stays busy, try again later, when its free queue is open.'], fix: {retry: true}},
+    key_budget: {tone: 'warn', title: 'Too many key requests in the last hour', why: null,
+      steps: ['Don’t delete anything more on your PS5.', 'Wait about an hour. The GarlicSaves board on the Send back step shows your requests.', 'Send again when GarlicSaves’ queue is short.'], fix: {retry: true}},
     key_gate_cap: {tone: 'warn', title: 'GarlicSaves didn’t free up in time', why: null, steps: ['Don’t delete anything more on your PS5.', ...PB_QUEUE_CAP], fix: {retry: true}},
     // GitHub #253: the queue-wait limit ran out (Sign in step, Advanced options)
     key_queue_cap: {tone: 'warn', title: 'GarlicSaves didn’t get to you in time', why: null, steps: PB_QUEUE_CAP, fix: {retry: true}},
@@ -1346,7 +1349,7 @@
   const GS_EVERY = 30000, GS_ERROR_FOR = 600000, GS_FRESH = 120;     // ms, ms, s: an answer older than GS_FRESH isn't "right now"
   // the cards GarlicSaves' state explains: no answer, a server error, busy, its queue, a sign-in's limit
   const GS_CODES = ['garlic_unreachable', 'garlic_unavailable', 'signin_unreachable', 'signin_unavailable', 'key_timeout', 'key_service_busy',
-    'key_queue_cap', 'garlic_queue_cap', 'key_rate_limited', 'garlic_rate_limited', 'signin_rate_limited', 'send_keys_late', 'key_gate_cap'];
+    'key_queue_cap', 'garlic_queue_cap', 'key_rate_limited', 'garlic_rate_limited', 'signin_rate_limited', 'send_keys_late', 'key_gate_cap', 'key_budget'];
   function gsWant(error) {
     const now = Date.now();
     if (now - GS.seen > 5000) GS.since = now;          // nothing wanted it for 5 s: a new wait or a new card
@@ -29578,7 +29581,7 @@
     enc_decrypt_failed: 'garlicsaves', enc_cow_failed: 'garlicsaves', enc_cow_layout: 'garlicsaves',
     key_rate_limited: 'garlicsaves', garlic_rate_limited: 'garlicsaves', key_timeout: 'garlicsaves',
     key_queue_cap: 'garlicsaves', garlic_queue_cap: 'garlicsaves', garlic_result_pending: 'garlicsaves',
-    send_keys_late: 'garlicsaves', key_gate_cap: 'garlicsaves',
+    send_keys_late: 'garlicsaves', key_gate_cap: 'garlicsaves', key_budget: 'garlicsaves',
     garlic_unreachable: 'signin', garlic_unavailable: 'signin', signin_unreachable: 'signin', signin_unavailable: 'signin',
     save_item_limit: 'item-limit', permission: 'linux',
     xbox_cloud_locked: 'xbox', xbox_cloud_changed: 'xbox-changed', xbox_not_jsav: 'not-jsav'};

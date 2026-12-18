@@ -10616,5 +10616,9 @@
 "GarlicSaves limited it for too many requests. Free again in about {0}.": "O GarlicSaves limitou por excesso de pedidos. Libera em cerca de {0}.",
 "Key requests in the last hour": "Pedidos de chave na última hora",
 "{0} in 24 h. GarlicSaves doesn’t say its limit: each PS5 try uses 2 to 4.": "{0} em 24 h. O GarlicSaves não informa o limite: cada tentativa do PS5 usa de 2 a 4.",
-"A copy with your edits is kept in your downloads.": "Uma cópia com as suas edições ficou guardada nos seus downloads."
+"A copy with your edits is kept in your downloads.": "Uma cópia com as suas edições ficou guardada nos seus downloads.",
+"SaveForge already asked GarlicSaves for many transfer keys in the last hour. GarlicSaves blocks a sign-in that asks too often, for up to a day, so SaveForge didn’t start this send. Your save is safe on this computer.": "O SaveForge já pediu muitas chaves ao GarlicSaves na última hora. O GarlicSaves bloqueia por até um dia a conta que pede demais, então o SaveForge não começou este envio. Seu save está seguro neste computador.",
+"Too many key requests in the last hour": "Pedidos de chave demais na última hora",
+"Wait about an hour. The GarlicSaves board on the Send back step shows your requests.": "Espere cerca de uma hora. O painel do GarlicSaves na tela Enviar de volta mostra os seus pedidos.",
+"Send again when GarlicSaves’ queue is short.": "Envie de novo quando a fila do GarlicSaves estiver curta."
 }

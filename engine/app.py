@@ -1573,6 +1573,8 @@ def key_gate(probe=False):
 
 
 SEND_QUEUE_MAX = 30
+SEND_LATE_TRIES = 2         # SaveForge: a send stops after this many PS5 tries lost to late keys
+KEY_BUDGET_HOUR = 20        # SaveForge: no new send-back with this many key requests in the last hour (key_use)
 
 
 def send_queue_max():
@@ -8594,6 +8596,9 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             'computer\'s link-local IPv6 address, and this computer still has no global IPv6 address on the network '
             'adapter it uses for the PS5 (%s). PS5s like this have turned the older IPv4 answer down too (NW-102265-6). '
             'What is known to work: IPv6 turned on in the router, or a phone hotspot that gives IPv6.' % before['adapter'])
+    use = key_use()                             # SaveForge: never start with this sign-in near GarlicSaves' block
+    if not _keys_elsewhere() and use['hour'] >= KEY_BUDGET_HOUR:
+        raise Fail('key_budget', '%d key requests in the last hour' % use['hour'])
     key_gate_wait()                            # 1.60.0: GarlicSaves able to give the keys at once, before the PS5 step
     line_reserve('upload')                     # the SaveForge line (off by default): a transfer turn first
     t0 = time.monotonic()
@@ -8604,6 +8609,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         sendtool.remember(DATA, p)             # so a later start can find it, if it is ever left over
     stage('waiting_console')
     files = 0; finished = False
+    late_tries = 0                              # SaveForge: PS5 tries lost to late keys (SEND_LATE_TRIES)
     closed = False
     drain_until = None
     # the stall watchdog (#189): when the PS5 last sent anything on the data connection; None until it starts there, and
@@ -8968,6 +8974,16 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                     else:
                         hint_code = 'upload_no_files_unsupported' if unsupported else 'upload_no_files_yet'
                         log('Control session ended before the first file completed (0 of %d).' % total)
+                        # SaveForge: a PS5 try lost to late keys costs 2 to 4 GarlicSaves requests and the next one
+                        # will most likely be late too; after SEND_LATE_TRIES the send stops, before the sign-in is blocked
+                        with LOCK:
+                            late = bool(JOB.get('keyBusy'))
+                        if late and not unsupported:
+                            late_tries += 1
+                            if late_tries >= SEND_LATE_TRIES:
+                                log('Stopped after %d PS5 tries whose transfer keys came too late, so this sign-in '
+                                    'doesn\'t use up its GarlicSaves requests. Send again when GarlicSaves\' queue is short.' % late_tries)
+                                raise Fail('send_keys_late', 'stopped after %d tries with late keys' % late_tries)
                     stage('waiting_console', hint=hint_code)
                 unsupported = False             # it was this close's: a later attempt starts without it
                 progress_at = None              # the PS5 closed: the page waits for the player, not for the PS5
