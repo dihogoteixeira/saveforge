@@ -31990,7 +31990,12 @@
       return;
     }
     if (a === 'restore') {
-      if (confirm(T('Put the original saves back? Every edit you saved here is undone. You still need to send the save to the PS5 afterwards.'))) act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
+      if (!confirm(T('Put the original saves back? Every edit you saved here is undone. You still need to send the save to the PS5 afterwards.'))) return;
+      // SaveForge: a copy with the edits is kept first (stash-edits), so undoing never loses them for good
+      const undo = () => act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
+      if ((S.state.slots || []).some(x => x.modified) && !S.state.localEdit)
+        api('/api/stash-edits', {}).then(() => { toast(T('A copy with your edits is kept in your downloads.'), 'ok'); undo(); }, undo);
+      else undo();
       return;
     }
     if (a === 'oe-goto' || a === 'oe-allow-goto') {   // from a refused save: that outfit, open in the Outfit editor (1.52.0), its allow switch on (1.54.0)
